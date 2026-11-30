@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+      Compose owns the real theme (see :core:designsystem). This platform theme only exists so the
+      window has the correct background before the first frame and no ActionBar is drawn.
+      It uses a platform parent, so no extra AppCompat or Material Components dependency is pulled in.
+    -->
+    <style name="Theme.EverHabit" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/canopy_background</item>
+        <item name="android:statusBarColor">@color/canopy_background</item>
+        <item name="android:navigationBarColor">@color/canopy_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+</resources>

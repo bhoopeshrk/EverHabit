@@ -1,0 +1,223 @@
+package dev.everhabit.data
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.everhabit.data.db.CheckInRow
+import dev.everhabit.data.db.EverHabitDatabase
+import dev.everhabit.data.db.HabitRow
+import dev.everhabit.data.db.HabitScheduleRow
+import dev.everhabit.data.security.DatabaseKeyManager
+import dev.everhabit.data.security.PassphraseResult
+import java.io.File
+import java.time.LocalDate
+import kotlinx.coroutines.runBlocking
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Production-path persistence checks for the vertical slice.
+ *
+ * These tests exercise the same [DatabaseKeyManager] and SQLCipher open path the app uses, but with
+ * per-test file names so they never touch a real installation database.
+ *
+ * The Keystore alias is shared with the app on purpose; the key is therefore never deleted here.
+ * Key-deletion fail-closed behaviour is covered by the Phase 0 spike (`spikes/encryption`).
+ */
+@RunWith(AndroidJUnit4::class)
+class EncryptedDatabaseInstrumentedTest {
+
+    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val opened = mutableListOf<EverHabitDatabase>()
+
+    @Before
+    fun setUp() {
+        System.loadLibrary("sqlcipher")
+    }
+
+    @After
+    fun tearDown() {
+        opened.forEach { runCatching { it.close() } }
+        opened.clear()
+    }
+
+    @Test
+    fun habitScheduleAndCheckInSurviveReopen() {
+        val name = "slice_roundtrip"
+        val passphrase = requirePassphrase(name)
+
+        val first = open(name, passphrase)
+        runBlocking {
+            first.habits().insert(habitRow("h1", "Drink water"))
+            first.schedules().insert(scheduleRow("s1", "h1"))
+            first.checkIns().insert(checkInRow("c1", "h1", "s1", LocalDate.now().toString()))
+        }
+        first.close()
+        opened.remove(first)
+
+        val second = open(name, passphrase)
+        runBlocking {
+            assertEquals("Drink water", second.habits().findById("h1")?.name)
+            assertEquals(1, second.checkIns().findByOccurrence("h1", LocalDate.now().toString())?.let { 1 } ?: 0)
+        }
+    }
+
+    @Test
+    fun databaseFileHasNoPlaintextHeaderOrHabitName() {
+        val name = "slice_plaintext"
+        val passphrase = requirePassphrase(name)
+        val secret = "Take the evening walk"
+
+        val database = open(name, passphrase)
+        runBlocking { database.habits().insert(habitRow("h1", secret)) }
+        database.close()
+        opened.remove(database)
+
+        val bytes = databaseFile(name).readBytes()
+        assertFalse("encrypted file must not start with the SQLite header", bytes.startsWith("SQLite format 3".toByteArray()))
+        assertFalse(
+            "habit name must not appear in plaintext",
+            String(bytes, Charsets.ISO_8859_1).contains(secret),
+        )
+    }
+
+    @Test
+    fun duplicateCheckInForSameOccurrenceIsRejected() {
+        val name = "slice_duplicate"
+        val passphrase = requirePassphrase(name)
+        val database = open(name, passphrase)
+        val date = LocalDate.now().toString()
+
+        runBlocking {
+            database.habits().insert(habitRow("h1", "Read"))
+            database.schedules().insert(scheduleRow("s1", "h1"))
+            database.checkIns().insert(checkInRow("c1", "h1", "s1", date))
+            try {
+                database.checkIns().insert(checkInRow("c2", "h1", "s1", date))
+                fail("a second check-in for the same occurrence must violate the unique index")
+            } catch (expected: Exception) {
+                assertTrue(expected.message?.contains("UNIQUE", ignoreCase = true) == true)
+            }
+            assertEquals(1, database.checkIns().countForDate(date))
+        }
+    }
+
+    @Test
+    fun wrongPassphraseCannotReadHabitName() {
+        val name = "slice_wrongkey"
+        val passphrase = requirePassphrase(name)
+        val database = open(name, passphrase)
+        runBlocking { database.habits().insert(habitRow("h1", "Journal")) }
+        database.close()
+        opened.remove(database)
+
+        val wrong = ByteArray(32) { 7 }
+        val reopened = open(name, wrong)
+        val read = runCatching { runBlocking { reopened.habits().findById("h1") } }
+        assertTrue("wrong key must not decrypt the database", read.isFailure)
+    }
+
+    @Test
+    fun missingEnvelopeWithExistingDatabaseFailsClosed() {
+        val name = "slice_missing_envelope"
+        val passphrase = requirePassphrase(name)
+        val database = open(name, passphrase)
+        runBlocking { database.habits().insert(habitRow("h1", "Stretch")) }
+        database.close()
+        opened.remove(database)
+
+        val sizeBefore = databaseFile(name).length()
+        val envelope = envelopeFile(name)
+        assertTrue(envelope.delete())
+
+        val result = DatabaseKeyManager(envelope, databaseFile(name)).obtainPassphrase()
+        assertTrue(result is PassphraseResult.Unavailable)
+        assertEquals(PassphraseResult.Reason.ENVELOPE_MISSING, (result as PassphraseResult.Unavailable).reason)
+        assertEquals("database bytes must be untouched", sizeBefore, databaseFile(name).length())
+        assertFalse("no replacement envelope may be written", envelope.exists())
+    }
+
+    @Test
+    fun tamperedEnvelopeFailsClosed() {
+        val name = "slice_tampered"
+        requirePassphrase(name)
+        val envelope = envelopeFile(name)
+        val bytes = envelope.readBytes()
+        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 0xFF).toByte()
+        envelope.writeBytes(bytes)
+
+        val result = DatabaseKeyManager(envelope, databaseFile(name)).obtainPassphrase()
+        assertTrue(result is PassphraseResult.Unavailable)
+        assertEquals(PassphraseResult.Reason.UNWRAP_FAILED, (result as PassphraseResult.Unavailable).reason)
+    }
+
+    private fun requirePassphrase(name: String): ByteArray {
+        val result = DatabaseKeyManager(envelopeFile(name), databaseFile(name)).obtainPassphrase()
+        assertTrue("key setup failed: $result", result is PassphraseResult.Available)
+        return (result as PassphraseResult.Available).passphrase
+    }
+
+    private fun open(name: String, passphrase: ByteArray): EverHabitDatabase {
+        val database = Room.databaseBuilder(
+            context,
+            EverHabitDatabase::class.java,
+            databaseFile(name).absolutePath,
+        )
+            .openHelperFactory(SupportOpenHelperFactory(passphrase))
+            .build()
+        opened += database
+        return database
+    }
+
+    private fun databaseFile(name: String): File = context.getDatabasePath("$name.db")
+
+    private fun envelopeFile(name: String): File = File(context.filesDir, "$name.key")
+
+    private fun habitRow(id: String, name: String) = HabitRow(
+        id = id,
+        name = name,
+        description = null,
+        trackingType = "BINARY",
+        unit = null,
+        categoryId = null,
+        isArchived = false,
+        createdAt = 1L,
+        updatedAt = 1L,
+        deletedAt = null,
+    )
+
+    private fun scheduleRow(id: String, habitId: String) = HabitScheduleRow(
+        id = id,
+        habitId = habitId,
+        scheduleType = "DAILY",
+        scheduleConfig = """{"version":1}""",
+        effectiveFrom = "2000-01-01",
+        effectiveUntilExclusive = null,
+        createdAt = 1L,
+    )
+
+    private fun checkInRow(id: String, habitId: String, scheduleId: String, date: String) = CheckInRow(
+        id = id,
+        habitId = habitId,
+        scheduleId = scheduleId,
+        occurrenceDate = date,
+        status = "COMPLETED",
+        numericValue = null,
+        countValue = null,
+        durationSeconds = null,
+        note = null,
+        createdAt = 1L,
+        updatedAt = 1L,
+    )
+}
+
+private fun ByteArray.startsWith(prefix: ByteArray): Boolean =
+    size >= prefix.size && prefix.indices.all { this[it] == prefix[it] }
