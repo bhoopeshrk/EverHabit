@@ -1,0 +1,51 @@
+# Documentation (docs/) and brand assets (assets/) are tracked intentionally.
+
+# Gradle
+.gradle/
+build/
+
+# Local git worktrees
+.worktrees/
+
+# Android build outputs
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.hprof
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Kotlin
+.kotlin/
+
+# Local configuration and secrets
+local.properties
+keystore.properties
+signing.properties
+secrets.properties
+*.jks
+*.keystore
+google-services.json
+.env
+.env.*
+
+# IDE files
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.orig
+*.rej
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini

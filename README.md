@@ -1,0 +1,109 @@
+<p align="center">
+  <img src="assets/Logo_transparent_bg.png" alt="EverHabit logo" width="100">
+</p>
+
+<h1 align="center">EverHabit</h1>
+
+<p align="center">
+  A private, flexible, open-source habit tracker for Android.<br>
+  Local-first, offline, and free of accounts, ads, and telemetry.
+</p>
+
+> [!IMPORTANT]
+> EverHabit is at the specification stage. This repository currently contains the product, architecture, UX, and database documentation plus brand assets. The Android application has not been implemented yet.
+
+## Why EverHabit
+
+Most habit trackers ask you to create an account and hand over your daily routines. EverHabit takes the opposite approach:
+
+- **Private by default** — habit data stays on the device, protected by an encrypted database.
+- **Offline-first** — every core workflow works without a network connection.
+- **Flexible** — track binary, numerical, count-based, or duration-based habits on daily, weekday, or custom schedules.
+- **Forgiving streaks** — streaks follow scheduled occurrences, with a configurable missed-occurrence tolerance instead of guilt-driven "don't break the chain" pressure.
+- **Portable** — encrypted backup/restore and CSV import/export keep you in control of your data.
+- **Open source** — GPL-3.0-or-later, no ads, no subscriptions, no paywalled core features.
+
+## Planned MVP
+
+| Area | Scope |
+| --- | --- |
+| Habits | Create, edit, archive, and restore habits with four tracking types |
+| Schedules | Daily, selected weekdays, custom recurrence, start/end dates, versioned history |
+| Check-ins | Complete, skip, and correct occurrences with values, durations, and notes |
+| Dashboard | Today's scheduled habits, completion state, and quick check-ins |
+| Calendar & history | Completed, skipped, missed, and non-scheduled days |
+| Streaks | Scheduled-occurrence streaks with configurable miss tolerance |
+| Insights | Completion rate, current/longest streak, weekly and monthly summaries |
+| Reminders | Local notifications that respect Android permission and alarm restrictions |
+| Widgets | Today overview, individual check-in, and progress summary |
+| Security | Encrypted local database, Keystore-protected keys, optional biometric app lock |
+| Portability | Password-protected encrypted backups, CSV import/export |
+| UX | Material 3 light/dark themes, TalkBack support, adaptive phone/tablet/foldable layouts |
+
+## Technology
+
+| Layer | Choice |
+| --- | --- |
+| Language | Kotlin |
+| UI | Jetpack Compose, Material 3 |
+| Architecture | Clean Architecture + MVVM |
+| Dependency injection | Hilt |
+| Persistence | Room with an encrypted SQLite implementation (selection pending validation) |
+| Settings | DataStore |
+| Background work | WorkManager, AlarmManager for reminders |
+| Build | Gradle Kotlin DSL with a version catalog |
+| CI/CD | GitHub Actions |
+| Minimum Android | 8.0 / API 26 |
+| Distribution | GitHub Releases, F-Droid, Google Play |
+
+The app must not require Google Play Services for core functionality.
+
+## Architecture
+
+The planned application is split into four layers with strict dependency rules:
+
+- **Presentation** — Compose screens and ViewModels exposing immutable `StateFlow` UI state. No Room queries or business calculations.
+- **Domain** — habit, schedule, check-in, and streak rules, use cases, and repository interfaces. No Android framework or database dependencies.
+- **Data** — Room entities, DAOs, mappers, and repository implementations of domain interfaces.
+- **Platform** — notifications, widgets, biometrics, file access, and backup adapters behind interfaces.
+
+Schedule and streak logic is deterministic and independently unit tested. Occurrence dates are stored as local dates (never UTC timestamps), and schedule changes create new effective versions instead of rewriting history.
+
+## Repository layout
+
+```text
+assets/   Brand assets (logo variants)
+docs/     Product, architecture, UX, database, and design specifications
+```
+
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [Product Requirements](docs/EverHabit_PRD_v1.0.md) | Vision, personas, functional and non-functional requirements, release scope |
+| [Software Architecture](docs/EverHabit_SAD_v1.0.md) | Layers, module boundaries, data, security, sync readiness, roadmap |
+| [Technical Spike Plan](docs/EverHabit_Technical_Spike_v1.0.md) | Validation experiments for encryption, API 26, backups, F-Droid, reproducibility |
+| [Database Design](docs/EverHabit_Database_Design_v1.0.md) | Entities, constraints, indexes, date handling, migrations |
+| [API & Domain Specification](docs/EverHabit_API_Domain_Specification_v1.0.md) | Domain models, repository contracts, use cases, streak semantics |
+| [UI/UX Specification](docs/EverHabit_UI_UX_Specification_v1.0.md) | Navigation, screens, interaction patterns, accessibility |
+| [Design System](docs/everhabit_design_system.md) | Botanical Bento palette, typography, spacing, motion, components |
+| [Implementation Backlog](docs/EverHabit_Implementation_Backlog_v1.0.md) | Epics, stories, acceptance criteria, first implementation sequence |
+
+## Roadmap
+
+| Phase | Focus |
+| --- | --- |
+| 0. Technical validation | Encrypted Room, Keystore, API 26, backup encryption, F-Droid, reproducible builds |
+| 1. Foundation | Gradle structure, Compose shell, design system, DI, database |
+| 2. Core tracking | Habit CRUD, schedules, check-ins, streak engine |
+| 3. Daily experience | Dashboard, calendar, insights, reminders, widgets |
+| 4. Privacy & portability | App lock, encrypted backup/restore, CSV import/export |
+| 5. Open-source release | CI/CD, docs, license audit, reproducible release builds |
+| 6. Wear OS | Standalone watch app, then validated phone/watch sync |
+| 7. Optional sync | Hosted and self-hosted sync with conflict resolution |
+
+Phase 0 comes first: encryption, API 26 support, F-Droid compatibility, and reproducible builds are expensive to retrofit.
+
+## License
+
+EverHabit is licensed under [GPL-3.0-or-later](https://www.gnu.org/licenses/gpl-3.0.html).
