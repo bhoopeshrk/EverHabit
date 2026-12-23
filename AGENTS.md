@@ -41,7 +41,11 @@ Read these before changing requirements or architecture. Precedence when documen
 - Schedule intervals are inclusive start, **exclusive** end (`effectiveUntilExclusive`).
 - Non-scheduled days are never misses; future occurrences never break streaks.
 - Streak breaks only when consecutive missed scheduled occurrences `M > T` (tolerance `T`). Completed occurrences reset `M`.
-- Check-in statuses are `COMPLETED` and `SKIPPED`; `MISSED` should be derived from schedule + current date unless persistence is explicitly chosen.
+- Approved skip policy (2026-12-23): **neutral** (`DOES_NOT_CONSUME_TOLERANCE`). A skipped occurrence does not consume tolerance, does not reset `M`, does not count as a completion or extend the streak; misses before and after a skip concatenate. Other `SkippedOccurrenceBehavior` values stay supported and tested.
+- Tolerance is one global preference: integer 0–5, default 1. Validate in the domain; out-of-range values are rejected.
+- `MISSED` is always derived (approved 2026-12-23). Only `COMPLETED` and `SKIPPED` rows are persisted. A scheduled occurrence strictly before the evaluation date with no row is missed; today's unrecorded occurrence is pending.
+- Completion rate is `completed / (completed + missed)`; skips, pending, and future occurrences are excluded. Zero denominator has no rate.
+- Persisted check-in statuses are `COMPLETED` and `SKIPPED`; `MISSED` is always derived from schedule + current date (decided 2026-12-23).
 - Tracking types: `BINARY`, `NUMERICAL`, `COUNT`, `DURATION`. Validate values in the domain, not the UI.
 - Every screen and widget must use the same streak/insight use cases — never reimplement calculations in a ViewModel or composable.
 - IDs are UUID strings; use value classes (`HabitId`, etc.) as defined in the API spec.
@@ -50,8 +54,6 @@ Read these before changing requirements or architecture. Precedence when documen
 
 These are unresolved and affect behavior. Surface them or follow the user's decision:
 
-- Whether a skipped occurrence consumes streak tolerance, is neutral, or breaks the streak (`SkippedOccurrenceBehavior`).
-- Persisted vs derived `MISSED` records.
 - Encrypted SQLite library (SQLCipher is a candidate, not approved).
 - Backup KDF (Argon2id vs PBKDF2) and parameters — benchmark, don't hardcode iteration counts.
 - User-selected vs device-local timezone policy.

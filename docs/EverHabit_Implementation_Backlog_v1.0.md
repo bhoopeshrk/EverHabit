@@ -272,11 +272,20 @@ rejected. - Display formatting is consistent.
 **Priority:** P0 · **Size:** XL
 
 Acceptance criteria: - User can configure tolerated missed scheduled
-occurrences. - Streak breaks when misses exceed tolerance. -
-Non-scheduled days do not count. - Future scheduled occurrences do not
-break a streak. - Schedule history is respected. - Skip behavior follows
-the approved policy. - Deterministic unit/property tests cover edge
-cases.
+occurrences as one global integer from 0 to 5, default 1; out-of-range
+values are rejected. - Streak breaks when consecutive missed scheduled
+occurrences exceed tolerance. - Non-scheduled days do not count. -
+Future scheduled occurrences do not break a streak. - The current day's
+unrecorded occurrence is pending, not missed. - `MISSED` is derived, not
+persisted. - Schedule history is respected. - Skip behavior follows the
+approved neutral policy: a skip does not consume tolerance, does not
+reset the consecutive-miss sequence, does not count as a completion, and
+misses before and after a skip concatenate. - Completion rate is
+`completed / (completed + missed)` with skips excluded from the
+denominator; zero denominator yields no rate. - The other two
+`SkippedOccurrenceBehavior` policies remain supported and tested. -
+Deterministic unit/property tests cover edge cases including DST, leap
+day, year boundary, schedule changes, and retroactive edits.
 
 ### EH-064 --- Implement check-in history editing
 
