@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -45,9 +47,10 @@ fun BentoCard(
     )
 }
 
-/** Binary check-in visual state. Never rendered with colour alone: a shape and a label accompany it. */
+/** Check-in visual state. Never rendered with colour alone: a shape and a label accompany it. */
 enum class HabitStatusVisual(val label: String) {
     SETTLED("Settled"),
+    SKIPPED("Skipped"),
     NOT_RECORDED("Not recorded yet"),
 }
 
@@ -56,17 +59,15 @@ fun HabitStatusPill(
     status: HabitStatusVisual,
     modifier: Modifier = Modifier,
 ) {
-    val settled = status == HabitStatusVisual.SETTLED
-
-    val container = if (settled) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceVariant
+    val container = when (status) {
+        HabitStatusVisual.SETTLED -> MaterialTheme.colorScheme.primaryContainer
+        HabitStatusVisual.SKIPPED -> MaterialTheme.colorScheme.secondaryContainer
+        HabitStatusVisual.NOT_RECORDED -> MaterialTheme.colorScheme.surfaceVariant
     }
-    val content = if (settled) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
+    val content = when (status) {
+        HabitStatusVisual.SETTLED -> MaterialTheme.colorScheme.onPrimaryContainer
+        HabitStatusVisual.SKIPPED -> MaterialTheme.colorScheme.onSecondaryContainer
+        HabitStatusVisual.NOT_RECORDED -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
     Row(
@@ -81,10 +82,15 @@ fun HabitStatusPill(
             modifier = Modifier
                 .size(10.dp)
                 .then(
-                    if (settled) {
-                        Modifier.background(content, CircleShape)
-                    } else {
-                        Modifier.border(1.5.dp, content, CircleShape)
+                    when (status) {
+                        HabitStatusVisual.SETTLED ->
+                            Modifier.background(content, CircleShape)
+                        HabitStatusVisual.SKIPPED ->
+                            Modifier
+                                .rotate(45f)
+                                .border(1.5.dp, content, RoundedCornerShape(2.dp))
+                        HabitStatusVisual.NOT_RECORDED ->
+                            Modifier.border(1.5.dp, content, CircleShape)
                     },
                 ),
         )

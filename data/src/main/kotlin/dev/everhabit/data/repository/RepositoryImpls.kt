@@ -51,6 +51,10 @@ class RoomScheduleRepository(
         database.schedules().observeCoveringForHabit(habitId.value, date.toString())
             .map { it?.toDomain() }
 
+    override fun observeSchedulesForHabit(habitId: HabitId): Flow<List<HabitSchedule>> =
+        database.schedules().observeForHabit(habitId.value)
+            .map { rows -> rows.map { it.toDomain() } }
+
     override suspend fun insert(schedule: HabitSchedule): ScheduleId {
         database.schedules().insert(schedule.toRow(createdAt = timeProvider.now()))
         return schedule.id
@@ -70,9 +74,26 @@ class RoomCheckInRepository(
         database.checkIns().observeForOccurrence(habitId.value, date.toString())
             .map { it?.toDomain() }
 
+    override fun observeCheckInsForHabit(habitId: HabitId): Flow<List<CheckIn>> =
+        database.checkIns().observeForHabit(habitId.value)
+            .map { rows -> rows.map { it.toDomain() } }
+
     override suspend fun upsertCompleted(
         habitId: HabitId,
         date: LocalDate,
+        at: Instant,
+    ): CheckInId = upsertStatus(habitId, date, CheckInStatus.COMPLETED, at)
+
+    override suspend fun upsertSkipped(
+        habitId: HabitId,
+        date: LocalDate,
+        at: Instant,
+    ): CheckInId = upsertStatus(habitId, date, CheckInStatus.SKIPPED, at)
+
+    private suspend fun upsertStatus(
+        habitId: HabitId,
+        date: LocalDate,
+        status: CheckInStatus,
         at: Instant,
     ): CheckInId = database.withTransaction {
         val isoDate = date.toString()
@@ -81,7 +102,7 @@ class RoomCheckInRepository(
             database.checkIns().updateStatusForOccurrence(
                 habitId = habitId.value,
                 date = isoDate,
-                status = CheckInStatus.COMPLETED.name,
+                status = status.name,
                 updatedAt = at.toEpochMilli(),
             )
             CheckInId(existing.id)
@@ -96,7 +117,7 @@ class RoomCheckInRepository(
                     habitId = habitId.value,
                     scheduleId = scheduleId,
                     occurrenceDate = isoDate,
-                    status = CheckInStatus.COMPLETED.name,
+                    status = status.name,
                     numericValue = null,
                     countValue = null,
                     durationSeconds = null,

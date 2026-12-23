@@ -36,7 +36,10 @@ import dev.everhabit.core.designsystem.component.HabitStatusPill
 import dev.everhabit.core.designsystem.component.HabitStatusVisual
 import dev.everhabit.core.designsystem.component.SectionLabel
 import dev.everhabit.core.designsystem.theme.Spacing
+import dev.everhabit.domain.model.CheckInStatus
 import dev.everhabit.domain.model.HabitId
+import dev.everhabit.domain.model.HabitProgress
+import dev.everhabit.domain.model.SkippedOccurrenceBehavior
 import dev.everhabit.domain.model.TodayHabit
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -49,6 +52,7 @@ private val DateLabelFormat: DateTimeFormatter =
 fun DashboardRoute(
     onCreateHabit: () -> Unit,
     onOpenHabit: (HabitId) -> Unit,
+    onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
@@ -58,6 +62,9 @@ fun DashboardRoute(
         onCreateHabit = onCreateHabit,
         onOpenHabit = onOpenHabit,
         onToggle = viewModel::onToggle,
+        onOpenSettings = onOpenSettings,
+        onSkip = viewModel::onSkip,
+        onUndo = viewModel::onUndo,
         modifier = modifier,
     )
 }
@@ -68,6 +75,9 @@ fun DashboardScreen(
     onCreateHabit: () -> Unit,
     onOpenHabit: (HabitId) -> Unit,
     onToggle: (TodayHabit) -> Unit,
+    onOpenSettings: () -> Unit = {},
+    onSkip: (TodayHabit) -> Unit = {},
+    onUndo: (TodayHabit) -> Unit = onToggle,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -113,6 +123,7 @@ fun DashboardScreen(
             is DashboardUiState.Empty -> EmptyDashboard(
                 date = state.date,
                 onCreateHabit = onCreateHabit,
+                onOpenSettings = onOpenSettings,
                 modifier = Modifier.fillMaxSize().padding(padding),
             )
 
@@ -126,7 +137,12 @@ fun DashboardScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
-                item(key = "header") { DashboardHeader(state.date) }
+                item(key = "header") {
+                    DashboardHeader(
+                        date = state.date,
+                        onOpenSettings = onOpenSettings,
+                    )
+                }
                 item(key = "hero") {
                     BentoCard(containerColor = MaterialTheme.colorScheme.primaryContainer) {
                         SectionLabel("Today")
@@ -138,7 +154,14 @@ fun DashboardScreen(
                     }
                 }
                 items(items = state.habits, key = { it.habit.id.value }) { habit ->
-                    HabitRow(habit = habit, onToggle = onToggle, onOpen = onOpenHabit)
+                    HabitRow(
+                        habit = habit,
+                        progress = state.progressByHabit[habit.habit.id],
+                        onToggle = onToggle,
+                        onSkip = onSkip,
+                        onUndo = onUndo,
+                        onOpen = onOpenHabit,
+                    )
                 }
             }
         }
@@ -146,32 +169,50 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun DashboardHeader(date: LocalDate) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = date.format(DateLabelFormat).uppercase(Locale.getDefault()),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(Spacing.xxs))
-        Text(
-            text = "Daily Pulse",
-            style = MaterialTheme.typography.displayLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
+private fun DashboardHeader(
+    date: LocalDate,
+    onOpenSettings: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = date.format(DateLabelFormat).uppercase(Locale.getDefault()),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(Spacing.xxs))
+            Text(
+                text = "Daily Pulse",
+                style = MaterialTheme.typography.displayLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+        TextButton(
+            onClick = onOpenSettings,
+            modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
+        ) {
+            Text("Settings", style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
 
 @Composable
 private fun HabitRow(
     habit: TodayHabit,
+    progress: HabitProgress?,
     onToggle: (TodayHabit) -> Unit,
+    onSkip: (TodayHabit) -> Unit,
+    onUndo: (TodayHabit) -> Unit,
     onOpen: (HabitId) -> Unit,
 ) {
-    val status = if (habit.isSettled) {
-        HabitStatusVisual.SETTLED
-    } else {
-        HabitStatusVisual.NOT_RECORDED
+    val status = when (habit.checkIn?.status) {
+        CheckInStatus.COMPLETED -> HabitStatusVisual.SETTLED
+        CheckInStatus.SKIPPED -> HabitStatusVisual.SKIPPED
+        null -> HabitStatusVisual.NOT_RECORDED
     }
 
     BentoCard(
@@ -193,38 +234,117 @@ private fun HabitRow(
                 )
                 Spacer(Modifier.height(Spacing.xxs))
                 HabitStatusPill(status = status)
+                if (status == HabitStatusVisual.SKIPPED) {
+                    Spacer(Modifier.height(Spacing.xxs))
+                    Text(
+                        text = "Streak preserved",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (progress != null) {
+                    Spacer(Modifier.height(Spacing.xxs))
+                    Text(
+                        text = streakLine(progress),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    val toleranceNote = toleranceUsedLine(progress)
+                    if (toleranceNote != null) {
+                        Text(
+                            text = toleranceNote,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
             Spacer(Modifier.width(Spacing.xs))
+        }
+        Spacer(Modifier.height(Spacing.xxs))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            when (status) {
+                HabitStatusVisual.SETTLED -> TextButton(
+                    onClick = { onUndo(habit) },
+                    modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
+                ) {
+                    Text(text = "Undo", style = MaterialTheme.typography.labelLarge)
+                }
+
+                HabitStatusVisual.SKIPPED -> {
+                    TextButton(
+                        onClick = { onToggle(habit) },
+                        modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
+                    ) {
+                        Text(text = "Complete", style = MaterialTheme.typography.labelLarge)
+                    }
+                    TextButton(
+                        onClick = { onUndo(habit) },
+                        modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
+                    ) {
+                        Text(text = "Undo", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+
+                HabitStatusVisual.NOT_RECORDED -> {
+                    TextButton(
+                        onClick = { onToggle(habit) },
+                        modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
+                    ) {
+                        Text(text = "Complete", style = MaterialTheme.typography.labelLarge)
+                    }
+                    TextButton(
+                        onClick = { onSkip(habit) },
+                        modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
+                    ) {
+                        Text(text = "Skip", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
             TextButton(
-                onClick = { onToggle(habit) },
+                onClick = { onOpen(habit.habit.id) },
                 modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
             ) {
-                Text(
-                    text = if (habit.isSettled) "Undo" else "Complete",
-                    style = MaterialTheme.typography.labelLarge,
-                )
+                Text(text = "Details", style = MaterialTheme.typography.labelLarge)
             }
         }
-        TextButton(
-            onClick = { onOpen(habit.habit.id) },
-            modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
-        ) {
-            Text(text = "Details", style = MaterialTheme.typography.labelLarge)
-        }
     }
+}
+
+internal fun streakLine(progress: HabitProgress): String {
+    val streak = progress.streak
+    return if (streak.isCurrentlyActive) {
+        "Current streak: ${streak.currentStreak}"
+    } else {
+        "No active streak"
+    }
+}
+
+internal fun toleranceUsedLine(progress: HabitProgress): String? {
+    val streak = progress.streak
+    val tolerance = progress.policy.toleratedMissedOccurrences
+    if (!streak.isCurrentlyActive || tolerance == 0) return null
+    val used = tolerance - streak.toleratedMissesRemaining
+    if (used <= 0) return null
+    return "$used of $tolerance tolerance used"
 }
 
 @Composable
 private fun EmptyDashboard(
     date: LocalDate,
     onCreateHabit: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier.padding(horizontal = Spacing.screenMargin, vertical = Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        DashboardHeader(date)
+        DashboardHeader(date = date, onOpenSettings = onOpenSettings)
         BentoCard {
             Text(
                 text = "No habits yet",

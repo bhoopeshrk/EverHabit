@@ -1,6 +1,7 @@
 package dev.everhabit.feature.today
 
 import dev.everhabit.domain.model.HabitId
+import dev.everhabit.domain.model.HabitProgress
 import dev.everhabit.domain.model.TodayHabit
 import java.time.LocalDate
 
@@ -12,6 +13,7 @@ sealed interface DashboardUiState {
         val date: LocalDate,
         val habits: List<TodayHabit>,
         val settledCount: Int,
+        val progressByHabit: Map<HabitId, HabitProgress> = emptyMap(),
     ) : DashboardUiState
 
     data class Empty(val date: LocalDate) : DashboardUiState

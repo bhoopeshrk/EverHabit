@@ -6,6 +6,7 @@ import dev.everhabit.domain.model.Habit
 import dev.everhabit.domain.model.HabitId
 import dev.everhabit.domain.model.HabitSchedule
 import dev.everhabit.domain.model.ScheduleId
+import dev.everhabit.domain.model.StreakPolicy
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -19,12 +20,14 @@ interface HabitRepository {
 interface ScheduleRepository {
     fun observeSchedulesForDate(date: LocalDate): Flow<List<HabitSchedule>>
     fun observeScheduleForDate(habitId: HabitId, date: LocalDate): Flow<HabitSchedule?>
+    fun observeSchedulesForHabit(habitId: HabitId): Flow<List<HabitSchedule>>
     suspend fun insert(schedule: HabitSchedule): ScheduleId
 }
 
 interface CheckInRepository {
     fun observeCheckInsForDate(date: LocalDate): Flow<List<CheckIn>>
     fun observeCheckIn(habitId: HabitId, date: LocalDate): Flow<CheckIn?>
+    fun observeCheckInsForHabit(habitId: HabitId): Flow<List<CheckIn>>
 
     /**
      * Inserts or replaces the COMPLETED check-in for the given occurrence. Implementations must be
@@ -32,8 +35,19 @@ interface CheckInRepository {
      */
     suspend fun upsertCompleted(habitId: HabitId, date: LocalDate, at: Instant): CheckInId
 
+    /**
+     * Inserts or replaces the SKIPPED check-in for the given occurrence. Like completion this is
+     * idempotent and never creates a second row for the same occurrence.
+     */
+    suspend fun upsertSkipped(habitId: HabitId, date: LocalDate, at: Instant): CheckInId
+
     /** Removes the check-in for the occurrence. No-op when none exists. */
     suspend fun deleteForOccurrence(habitId: HabitId, date: LocalDate)
+}
+
+interface SettingsRepository {
+    fun observeStreakPolicy(): Flow<StreakPolicy>
+    suspend fun setToleratedMissedOccurrences(value: Int)
 }
 
 /** Keeps multi-table writes atomic without leaking a persistence library into the domain. */

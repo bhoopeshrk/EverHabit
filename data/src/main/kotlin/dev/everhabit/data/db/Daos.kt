@@ -66,6 +66,9 @@ interface ScheduleDao {
     )
     suspend fun findCoveringForHabit(habitId: String, date: String): HabitScheduleRow?
 
+    @Query("SELECT * FROM habit_schedules WHERE habit_id = :habitId ORDER BY effective_from ASC, id ASC")
+    fun observeForHabit(habitId: String): Flow<List<HabitScheduleRow>>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(row: HabitScheduleRow)
 }
@@ -81,6 +84,9 @@ interface CheckInDao {
 
     @Query("SELECT * FROM check_ins WHERE habit_id = :habitId AND occurrence_date = :date LIMIT 1")
     suspend fun findByOccurrence(habitId: String, date: String): CheckInRow?
+
+    @Query("SELECT * FROM check_ins WHERE habit_id = :habitId ORDER BY occurrence_date ASC, id ASC")
+    fun observeForHabit(habitId: String): Flow<List<CheckInRow>>
 
     @Query("SELECT COUNT(*) FROM check_ins WHERE occurrence_date = :date")
     suspend fun countForDate(date: String): Int

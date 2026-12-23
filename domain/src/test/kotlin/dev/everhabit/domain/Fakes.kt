@@ -7,10 +7,14 @@ import dev.everhabit.domain.model.Habit
 import dev.everhabit.domain.model.HabitId
 import dev.everhabit.domain.model.HabitSchedule
 import dev.everhabit.domain.model.ScheduleId
+import dev.everhabit.domain.model.SkippedOccurrenceBehavior
+import dev.everhabit.domain.model.StreakPolicy
+import dev.everhabit.domain.model.StreakTolerance
 import dev.everhabit.domain.port.CheckInRepository
 import dev.everhabit.domain.port.HabitRepository
 import dev.everhabit.domain.port.IdProvider
 import dev.everhabit.domain.port.ScheduleRepository
+import dev.everhabit.domain.port.SettingsRepository
 import dev.everhabit.domain.port.TimeProvider
 import dev.everhabit.domain.port.TransactionRunner
 import java.time.Instant
@@ -44,6 +48,9 @@ class FakeScheduleRepository : ScheduleRepository {
             schedules.firstOrNull { it.habitId == habitId && it.covers(date) }
         }
 
+    override fun observeSchedulesForHabit(habitId: HabitId): Flow<List<HabitSchedule>> =
+        stored.map { schedules -> schedules.filter { it.habitId == habitId } }
+
     override suspend fun insert(schedule: HabitSchedule): ScheduleId {
         stored.value = stored.value + schedule
         return schedule.id
@@ -61,7 +68,21 @@ class FakeCheckInRepository : CheckInRepository {
     override fun observeCheckIn(habitId: HabitId, date: LocalDate): Flow<CheckIn?> =
         stored.map { all -> all[habitId to date] }
 
-    override suspend fun upsertCompleted(habitId: HabitId, date: LocalDate, at: Instant): CheckInId {
+    override fun observeCheckInsForHabit(habitId: HabitId): Flow<List<CheckIn>> =
+        stored.map { all -> all.values.filter { it.habitId == habitId } }
+
+    override suspend fun upsertCompleted(habitId: HabitId, date: LocalDate, at: Instant): CheckInId =
+        upsert(habitId, date, CheckInStatus.COMPLETED, at)
+
+    override suspend fun upsertSkipped(habitId: HabitId, date: LocalDate, at: Instant): CheckInId =
+        upsert(habitId, date, CheckInStatus.SKIPPED, at)
+
+    private fun upsert(
+        habitId: HabitId,
+        date: LocalDate,
+        status: CheckInStatus,
+        at: Instant,
+    ): CheckInId {
         writeCount++
         val key = habitId to date
         val existing = stored.value[key]
@@ -70,7 +91,7 @@ class FakeCheckInRepository : CheckInRepository {
             habitId = habitId,
             scheduleId = existing?.scheduleId,
             occurrenceDate = date,
-            status = CheckInStatus.COMPLETED,
+            status = status,
             createdAt = existing?.createdAt ?: at,
             updatedAt = at,
         )
@@ -81,6 +102,24 @@ class FakeCheckInRepository : CheckInRepository {
     override suspend fun deleteForOccurrence(habitId: HabitId, date: LocalDate) {
         writeCount++
         stored.value = stored.value - (habitId to date)
+    }
+}
+
+class FakeSettingsRepository(
+    initialPolicy: StreakPolicy = StreakPolicy(
+        toleratedMissedOccurrences = StreakTolerance.DEFAULT,
+        skippedOccurrenceBehavior = SkippedOccurrenceBehavior.DOES_NOT_CONSUME_TOLERANCE,
+    ),
+) : SettingsRepository {
+    val stored = MutableStateFlow(initialPolicy)
+    var writeCount = 0
+        private set
+
+    override fun observeStreakPolicy(): Flow<StreakPolicy> = stored
+
+    override suspend fun setToleratedMissedOccurrences(value: Int) {
+        writeCount++
+        stored.value = stored.value.copy(toleratedMissedOccurrences = value)
     }
 }
 

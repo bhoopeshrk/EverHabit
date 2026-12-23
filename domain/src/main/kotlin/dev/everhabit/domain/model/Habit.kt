@@ -80,6 +80,7 @@ data class TodayHabit(
     val checkIn: CheckIn?,
 ) {
     val isSettled: Boolean get() = checkIn?.status == CheckInStatus.COMPLETED
+    val isSkipped: Boolean get() = checkIn?.status == CheckInStatus.SKIPPED
 }
 
 /** Read model for the habit details screen. */
@@ -89,4 +90,5 @@ data class HabitDetails(
     val checkIn: CheckIn?,
 ) {
     val isSettled: Boolean get() = checkIn?.status == CheckInStatus.COMPLETED
+    val isSkipped: Boolean get() = checkIn?.status == CheckInStatus.SKIPPED
 }

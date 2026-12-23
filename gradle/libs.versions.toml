@@ -5,6 +5,7 @@ ksp = "2.3.10"
 hilt = "2.60.1"
 androidxHiltNavigationCompose = "1.4.0"
 room = "2.8.5"
+datastore = "1.3.0"
 sqlcipher = "4.20.0"
 coroutines = "1.10.2"
 composeBom = "2026.11.01"
@@ -37,6 +38,7 @@ androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 sqlcipher-android = { module = "net.zetetic:sqlcipher-android", version.ref = "sqlcipher" }
 
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }

@@ -4,16 +4,25 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dev.everhabit.domain.engine.DefaultScheduleEngine
+import dev.everhabit.domain.engine.DefaultStreakEngine
+import dev.everhabit.domain.engine.ScheduleEngine
+import dev.everhabit.domain.engine.StreakEngine
 import dev.everhabit.domain.port.CheckInRepository
 import dev.everhabit.domain.port.HabitRepository
 import dev.everhabit.domain.port.IdProvider
 import dev.everhabit.domain.port.ScheduleRepository
+import dev.everhabit.domain.port.SettingsRepository
 import dev.everhabit.domain.port.TimeProvider
 import dev.everhabit.domain.port.TransactionRunner
 import dev.everhabit.domain.usecase.CompleteHabit
 import dev.everhabit.domain.usecase.CreateBinaryHabit
 import dev.everhabit.domain.usecase.ObserveHabitDetails
+import dev.everhabit.domain.usecase.ObserveHabitProgress
+import dev.everhabit.domain.usecase.ObserveStreakPolicy
 import dev.everhabit.domain.usecase.ObserveTodayHabits
+import dev.everhabit.domain.usecase.SetStreakTolerance
+import dev.everhabit.domain.usecase.SkipHabit
 import dev.everhabit.domain.usecase.UndoCheckIn
 import javax.inject.Singleton
 
@@ -79,4 +88,48 @@ object UseCaseModule {
     @Singleton
     fun undoCheckIn(checkInRepository: CheckInRepository): UndoCheckIn =
         UndoCheckIn(checkInRepository)
+
+    @Provides
+    @Singleton
+    fun skipHabit(
+        checkInRepository: CheckInRepository,
+        timeProvider: TimeProvider,
+    ): SkipHabit = SkipHabit(
+        checkInRepository = checkInRepository,
+        timeProvider = timeProvider,
+    )
+
+    @Provides
+    @Singleton
+    fun scheduleEngine(): ScheduleEngine = DefaultScheduleEngine()
+
+    @Provides
+    @Singleton
+    fun streakEngine(): StreakEngine = DefaultStreakEngine()
+
+    @Provides
+    @Singleton
+    fun observeHabitProgress(
+        scheduleRepository: ScheduleRepository,
+        checkInRepository: CheckInRepository,
+        settingsRepository: SettingsRepository,
+        scheduleEngine: ScheduleEngine,
+        streakEngine: StreakEngine,
+    ): ObserveHabitProgress = ObserveHabitProgress(
+        scheduleRepository = scheduleRepository,
+        checkInRepository = checkInRepository,
+        settingsRepository = settingsRepository,
+        scheduleEngine = scheduleEngine,
+        streakEngine = streakEngine,
+    )
+
+    @Provides
+    @Singleton
+    fun observeStreakPolicy(settingsRepository: SettingsRepository): ObserveStreakPolicy =
+        ObserveStreakPolicy(settingsRepository)
+
+    @Provides
+    @Singleton
+    fun setStreakTolerance(settingsRepository: SettingsRepository): SetStreakTolerance =
+        SetStreakTolerance(settingsRepository)
 }

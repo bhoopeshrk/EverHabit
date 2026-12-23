@@ -8,13 +8,15 @@ import dev.everhabit.domain.model.HabitId
 import dev.everhabit.domain.port.TimeProvider
 import dev.everhabit.domain.usecase.CompleteHabit
 import dev.everhabit.domain.usecase.ObserveHabitDetails
+import dev.everhabit.domain.usecase.ObserveHabitProgress
+import dev.everhabit.domain.usecase.SkipHabit
 import dev.everhabit.domain.usecase.UndoCheckIn
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -22,7 +24,9 @@ import kotlinx.coroutines.launch
 class HabitDetailsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     observeHabitDetails: ObserveHabitDetails,
+    observeHabitProgress: ObserveHabitProgress,
     private val completeHabit: CompleteHabit,
+    private val skipHabit: SkipHabit,
     private val undoCheckIn: UndoCheckIn,
     timeProvider: TimeProvider,
 ) : ViewModel() {
@@ -30,14 +34,20 @@ class HabitDetailsViewModel @Inject constructor(
     private val habitId = HabitId(checkNotNull(savedStateHandle["habitId"]))
     private val today: LocalDate = timeProvider.today()
 
-    val state: StateFlow<HabitDetailsUiState> = observeHabitDetails(habitId, today)
-        .map { details ->
-            if (details == null) {
-                HabitDetailsUiState.NotFound
-            } else {
-                HabitDetailsUiState.Content(details = details, date = today)
-            }
+    val state: StateFlow<HabitDetailsUiState> = combine(
+        observeHabitDetails(habitId, today),
+        observeHabitProgress(habitId, today),
+    ) { details, progress ->
+        if (details == null) {
+            HabitDetailsUiState.NotFound
+        } else {
+            HabitDetailsUiState.Content(
+                details = details,
+                date = today,
+                progress = progress,
+            )
         }
+    }
         .catch { error ->
             emit(HabitDetailsUiState.Error(error.message ?: "Could not load this habit"))
         }
@@ -55,6 +65,18 @@ class HabitDetailsViewModel @Inject constructor(
             } else {
                 completeHabit(habitId, today)
             }
+        }
+    }
+
+    fun onSkip() {
+        viewModelScope.launch {
+            skipHabit(habitId, today)
+        }
+    }
+
+    fun onUndo() {
+        viewModelScope.launch {
+            undoCheckIn(habitId, today)
         }
     }
 }

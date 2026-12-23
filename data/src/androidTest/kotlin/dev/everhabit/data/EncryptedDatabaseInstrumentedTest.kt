@@ -8,9 +8,14 @@ import dev.everhabit.data.db.CheckInRow
 import dev.everhabit.data.db.EverHabitDatabase
 import dev.everhabit.data.db.HabitRow
 import dev.everhabit.data.db.HabitScheduleRow
+import dev.everhabit.data.repository.RoomCheckInRepository
 import dev.everhabit.data.security.DatabaseKeyManager
 import dev.everhabit.data.security.PassphraseResult
+import dev.everhabit.domain.model.CheckInStatus
+import dev.everhabit.domain.model.HabitId
+import dev.everhabit.domain.port.IdProvider
 import java.io.File
+import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
@@ -107,6 +112,39 @@ class EncryptedDatabaseInstrumentedTest {
                 assertTrue(expected.message?.contains("UNIQUE", ignoreCase = true) == true)
             }
             assertEquals(1, database.checkIns().countForDate(date))
+        }
+    }
+
+    @Test
+    fun skippedCheckInUsesOneRowAndCanBecomeCompleted() {
+        val name = "slice_skip"
+        val passphrase = requirePassphrase(name)
+        val database = open(name, passphrase)
+        val date = LocalDate.now()
+        val habitId = HabitId("h1")
+        val repository = RoomCheckInRepository(
+            database = database,
+            idProvider = object : IdProvider {
+                private var counter = 0
+                override fun newId(): String = "c-${++counter}"
+            },
+        )
+
+        runBlocking {
+            database.habits().insert(habitRow("h1", "Read"))
+            database.schedules().insert(scheduleRow("s1", "h1"))
+            repository.upsertSkipped(habitId, date, Instant.parse("2026-12-23T09:00:00Z"))
+            repository.upsertSkipped(habitId, date, Instant.parse("2026-12-23T09:05:00Z"))
+            val skipped = database.checkIns().findByOccurrence("h1", date.toString())
+            assertEquals("SKIPPED", skipped?.status)
+            assertEquals(1, database.checkIns().countForDate(date.toString()))
+
+            repository.upsertCompleted(habitId, date, Instant.parse("2026-12-23T09:10:00Z"))
+            val completed = database.checkIns().findByOccurrence("h1", date.toString())
+            assertEquals("COMPLETED", completed?.status)
+            assertEquals(skipped?.id, completed?.id)
+            assertEquals(CheckInStatus.COMPLETED.name, completed?.status)
+            assertEquals(1, database.checkIns().countForDate(date.toString()))
         }
     }
 

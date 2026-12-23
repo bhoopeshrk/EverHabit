@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,8 +28,11 @@ import dev.everhabit.core.designsystem.component.HabitStatusPill
 import dev.everhabit.core.designsystem.component.HabitStatusVisual
 import dev.everhabit.core.designsystem.component.SectionLabel
 import dev.everhabit.core.designsystem.theme.Spacing
+import dev.everhabit.domain.model.CheckInStatus
+import dev.everhabit.domain.model.HabitProgress
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private val DetailsDateFormat: DateTimeFormatter =
     DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())
@@ -43,6 +48,8 @@ fun HabitDetailsRoute(
         state = state,
         onBack = onBack,
         onToggle = viewModel::onToggle,
+        onSkip = viewModel::onSkip,
+        onUndo = viewModel::onUndo,
         modifier = modifier,
     )
 }
@@ -52,11 +59,14 @@ fun HabitDetailsScreen(
     state: HabitDetailsUiState,
     onBack: () -> Unit,
     onToggle: () -> Unit,
+    onSkip: () -> Unit = {},
+    onUndo: () -> Unit = onToggle,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = Spacing.screenMargin, vertical = Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
@@ -111,10 +121,10 @@ fun HabitDetailsScreen(
 
             is HabitDetailsUiState.Content -> {
                 val details = state.details
-                val status = if (details.isSettled) {
-                    HabitStatusVisual.SETTLED
-                } else {
-                    HabitStatusVisual.NOT_RECORDED
+                val status = when (details.checkIn?.status) {
+                    CheckInStatus.COMPLETED -> HabitStatusVisual.SETTLED
+                    CheckInStatus.SKIPPED -> HabitStatusVisual.SKIPPED
+                    null -> HabitStatusVisual.NOT_RECORDED
                 }
 
                 BentoCard {
@@ -131,6 +141,14 @@ fun HabitDetailsScreen(
                     )
                     Spacer(Modifier.height(Spacing.sm))
                     HabitStatusPill(status = status)
+                    if (status == HabitStatusVisual.SKIPPED) {
+                        Spacer(Modifier.height(Spacing.xxs))
+                        Text(
+                            text = "Streak preserved",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
 
                 BentoCard {
@@ -150,11 +168,111 @@ fun HabitDetailsScreen(
                     )
                 }
 
-                EverHabitButton(
-                    text = if (details.isSettled) "Undo check-in" else "Mark as settled",
-                    onClick = onToggle,
-                )
+                state.progress?.let { progress ->
+                    ProgressCard(progress = progress)
+                }
+
+                when (status) {
+                    HabitStatusVisual.SETTLED -> EverHabitButton(
+                        text = "Undo check-in",
+                        onClick = onUndo,
+                    )
+
+                    HabitStatusVisual.SKIPPED -> {
+                        EverHabitButton(
+                            text = "Complete",
+                            onClick = onToggle,
+                        )
+                        TextButton(
+                            onClick = onUndo,
+                            modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
+                        ) {
+                            Text("Undo skip", style = MaterialTheme.typography.labelLarge)
+                        }
+                        Text(
+                            text = "Skipped days do not use your tolerance and do not break your streak.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    HabitStatusVisual.NOT_RECORDED -> {
+                        EverHabitButton(
+                            text = "Mark as settled",
+                            onClick = onToggle,
+                        )
+                        TextButton(
+                            onClick = onSkip,
+                            modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
+                        ) {
+                            Text("Skip today", style = MaterialTheme.typography.labelLarge)
+                        }
+                        Text(
+                            text = "Skipped days do not use your tolerance and do not break your streak.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun ProgressCard(progress: HabitProgress) {
+    val streak = progress.streak
+    val tolerance = progress.policy.toleratedMissedOccurrences
+    val rate = progress.completionRate
+
+    BentoCard {
+        SectionLabel("Streak")
+        Text(
+            text = if (streak.isCurrentlyActive) {
+                "Current streak: ${streak.currentStreak}"
+            } else {
+                "No active streak"
+            },
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(Spacing.xxs))
+        Text(
+            text = "Longest streak: ${streak.longestStreak}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        val used = (tolerance - streak.toleratedMissesRemaining).coerceAtLeast(0)
+        val toleranceText = if (streak.isCurrentlyActive && used > 0) {
+            "$used of $tolerance tolerance used"
+        } else if (tolerance == 0) {
+            "Tolerance: no missed occurrences allowed"
+        } else {
+            "Tolerance: $tolerance missed " +
+                if (tolerance == 1) "occurrence" else "occurrences"
+        }
+        Text(
+            text = toleranceText,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(Spacing.sm))
+        SectionLabel("Completion rate")
+        val rateText = rate.rate?.let { value ->
+            val percent = (value * 100).roundToInt()
+            "Completion rate: $percent% (${rate.completed} of ${rate.completed + rate.missed} settled)"
+        } ?: "Completion rate: not enough history yet"
+        Text(
+            text = rateText,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (rate.skipped > 0) {
+            Text(
+                text = "${rate.skipped} skipped, excluded from the completion rate",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

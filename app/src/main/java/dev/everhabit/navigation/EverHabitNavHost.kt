@@ -9,12 +9,14 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dev.everhabit.feature.habit.CreateHabitRoute
 import dev.everhabit.feature.habit.HabitDetailsRoute
+import dev.everhabit.feature.settings.SettingsRoute
 import dev.everhabit.feature.today.DashboardRoute
 
 object Destinations {
     const val Dashboard = "dashboard"
     const val CreateHabit = "create"
     const val HabitDetails = "details/{habitId}"
+    const val Settings = "settings"
     const val HabitIdArgument = "habitId"
 
     fun habitDetails(habitId: String): String = "details/$habitId"
@@ -29,7 +31,11 @@ fun EverHabitNavHost(
             DashboardRoute(
                 onCreateHabit = { navController.navigate(Destinations.CreateHabit) },
                 onOpenHabit = { id -> navController.navigate(Destinations.habitDetails(id.value)) },
+                onOpenSettings = { navController.navigate(Destinations.Settings) },
             )
+        }
+        composable(Destinations.Settings) {
+            SettingsRoute(onBack = { navController.popBackStack() })
         }
         composable(Destinations.CreateHabit) {
             CreateHabitRoute(
