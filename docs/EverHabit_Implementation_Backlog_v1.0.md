@@ -187,6 +187,10 @@ migration in stable path. - Migration fixture tests run in CI.
 
 **Priority:** P0 · **Size:** M
 
+**Status:** Done --- binary habit creation with transactional initial schedule (daily, extended
+to weekdays by EH-051). Evidence: `docs/EverHabit_Vertical_Slice_Verification_v1.0.md` and
+`docs/EverHabit_Weekday_Edit_Archive_Verification_v1.0.md`.
+
 Acceptance criteria: - User can create a named habit. - Tracking type is
 required. - Invalid input is rejected. - Initial schedule is created
 transactionally.
@@ -195,6 +199,10 @@ transactionally.
 
 **Priority:** P0 · **Size:** M
 
+**Status:** Done (2026-12-23, `38d101f`) --- name/description/schedule editing via `UpdateHabit`;
+tracking type preserved; unit/category editing UI not yet exposed. Evidence:
+`docs/EverHabit_Weekday_Edit_Archive_Verification_v1.0.md`.
+
 Acceptance criteria: - Name, description, and supported settings can be
 edited. - Historical check-ins remain intact. - Tracking-type change is
 prevented or handled through explicit conversion rules.
@@ -202,6 +210,10 @@ prevented or handled through explicit conversion rules.
 ### EH-042 --- Archive and restore habit
 
 **Priority:** P0 · **Size:** M
+
+**Status:** Done (2026-12-23, `900a3a2`) --- archive hides from Today/active lists, history kept,
+restore from Habit Details and Settings. Evidence:
+`docs/EverHabit_Weekday_Edit_Archive_Verification_v1.0.md`.
 
 Acceptance criteria: - Archive hides habit from active lists. -
 Historical records remain available. - Restore returns habit to active
@@ -213,6 +225,9 @@ list. - Archive state is reflected in dashboard queries.
 
 **Priority:** P0 · **Size:** M
 
+**Status:** Done --- daily occurrence generation in `DefaultScheduleEngine` with tested
+boundaries. Evidence: `docs/EverHabit_Vertical_Slice_Verification_v1.0.md`.
+
 Acceptance criteria: - Daily occurrence generation works across date
 ranges. - Start and end date boundaries are tested. - Future dates are
 distinguished from past occurrences.
@@ -221,6 +236,10 @@ distinguished from past occurrences.
 
 **Priority:** P0 · **Size:** M
 
+**Status:** Done (2026-12-23, `9421dc7`) --- weekday recurrence in domain engine, persistence
+codec, and create/edit pickers; empty selection rejected. Evidence:
+`docs/EverHabit_Weekday_Edit_Archive_Verification_v1.0.md`.
+
 Acceptance criteria: - Selected weekdays generate expected
 occurrences. - Empty weekday selection is rejected. - Non-scheduled days
 are never treated as missed.
@@ -228,6 +247,10 @@ are never treated as missed.
 ### EH-052 --- Implement schedule versioning
 
 **Priority:** P0 · **Size:** L
+
+**Status:** Done (2026-12-23, `38d101f`) --- schedule changes append a new effective version and
+close the previous interval; historical schedules/check-ins unchanged. Evidence:
+`docs/EverHabit_Weekday_Edit_Archive_Verification_v1.0.md`.
 
 Acceptance criteria: - Schedule changes create a new effective
 version. - Historical schedule remains queryable. - Effective date
@@ -247,6 +270,10 @@ and timezone tests pass. - Daylight-saving edge cases are covered.
 ### EH-060 --- Implement binary check-in
 
 **Priority:** P0 · **Size:** M
+
+**Status:** Done --- binary completion with idempotent one-row-per-occurrence semantics and
+undo/correction. Evidence: `docs/EverHabit_Vertical_Slice_Verification_v1.0.md` and
+`docs/EverHabit_Streak_Slice_Verification_v1.0.md`.
 
 Acceptance criteria: - User can complete a binary habit occurrence. -
 Duplicate occurrence behavior is clear. - User can correct an accidental
@@ -270,6 +297,10 @@ rejected. - Display formatting is consistent.
 ### EH-063 --- Implement configurable streak tolerance
 
 **Priority:** P0 · **Size:** XL
+
+**Status:** Done (2026-12-23, `9abec9e`) --- global tolerance 0--5 (default 1), neutral skip,
+derived `MISSED`, completion rate. Evidence:
+`docs/EverHabit_Streak_Slice_Verification_v1.0.md`.
 
 Acceptance criteria: - User can configure tolerated missed scheduled
 occurrences as one global integer from 0 to 5, default 1; out-of-range
