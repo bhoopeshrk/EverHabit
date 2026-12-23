@@ -49,3 +49,6 @@ out/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Local tool journals (external app audit logs, not project content)
+investigation.cany/
