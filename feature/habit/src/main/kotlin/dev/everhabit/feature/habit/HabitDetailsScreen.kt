@@ -54,6 +54,8 @@ fun HabitDetailsRoute(
         onToggle = viewModel::onToggle,
         onSkip = viewModel::onSkip,
         onUndo = viewModel::onUndo,
+        onArchive = viewModel::onArchive,
+        onRestore = viewModel::onRestore,
         onEditHabit = onEditHabit,
         modifier = modifier,
     )
@@ -66,6 +68,8 @@ fun HabitDetailsScreen(
     onToggle: () -> Unit,
     onSkip: () -> Unit = {},
     onUndo: () -> Unit = onToggle,
+    onArchive: () -> Unit = {},
+    onRestore: () -> Unit = {},
     onEditHabit: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -184,6 +188,17 @@ fun HabitDetailsScreen(
                     ProgressCard(progress = progress)
                 }
 
+                if (details.habit.archived) {
+                    Text(
+                        text = "This habit is archived and hidden from Today. Its history is kept.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    EverHabitButton(
+                        text = "Restore habit",
+                        onClick = onRestore,
+                    )
+                } else {
                 when (status) {
                     HabitStatusVisual.SETTLED -> EverHabitButton(
                         text = "Undo check-in",
@@ -225,6 +240,18 @@ fun HabitDetailsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                }
+                TextButton(
+                    onClick = onArchive,
+                    modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
+                ) {
+                    Text("Archive habit", style = MaterialTheme.typography.labelLarge)
+                }
+                Text(
+                    text = "Archiving hides this habit from Today. Its history is kept and it can be restored.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 }
             }
         }

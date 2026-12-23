@@ -2,6 +2,7 @@ package dev.everhabit.feature.habit
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -123,7 +124,32 @@ class HabitDetailsScreenTest {
         assertTrue(skipClicked)
     }
 
-    private fun details(status: CheckInStatus?): HabitDetails {
+    @Test
+    fun archivedHabitShowsRestoreInsteadOfCheckInActions() {
+        var restored = false
+
+        compose.setContent {
+            EverHabitTheme(darkTheme = true) {
+                HabitDetailsScreen(
+                    state = HabitDetailsUiState.Content(
+                        details = details(status = null, archived = true),
+                        date = date,
+                    ),
+                    onBack = {},
+                    onToggle = {},
+                    onRestore = { restored = true },
+                )
+            }
+        }
+
+        compose.onNodeWithText("This habit is archived and hidden from Today. Its history is kept.")
+            .assertIsDisplayed()
+        assertTrue(compose.onAllNodesWithText("Mark as settled").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithText("Restore habit").performScrollTo().performClick()
+        assertTrue(restored)
+    }
+
+    private fun details(status: CheckInStatus?, archived: Boolean = false): HabitDetails {
         val habitId = HabitId("h1")
         val instant = Instant.parse("2026-12-23T08:00:00Z")
         return HabitDetails(
@@ -131,6 +157,7 @@ class HabitDetailsScreenTest {
                 id = habitId,
                 name = "Drink water",
                 trackingType = TrackingType.BINARY,
+                archived = archived,
                 createdAt = instant,
                 updatedAt = instant,
             ),

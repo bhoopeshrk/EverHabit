@@ -29,6 +29,9 @@ class FakeHabitRepository : HabitRepository {
     override fun observeActiveHabits(): Flow<List<Habit>> =
         stored.map { habits -> habits.filterNot { it.archived } }
 
+    override fun observeArchivedHabits(): Flow<List<Habit>> =
+        stored.map { habits -> habits.filter { it.archived } }
+
     override fun observeHabit(id: HabitId): Flow<Habit?> =
         stored.map { habits -> habits.firstOrNull { it.id == id } }
 

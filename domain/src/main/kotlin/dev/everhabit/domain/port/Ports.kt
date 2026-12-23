@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface HabitRepository {
     fun observeActiveHabits(): Flow<List<Habit>>
+    fun observeArchivedHabits(): Flow<List<Habit>>
     fun observeHabit(id: HabitId): Flow<Habit?>
     suspend fun insert(habit: Habit)
 

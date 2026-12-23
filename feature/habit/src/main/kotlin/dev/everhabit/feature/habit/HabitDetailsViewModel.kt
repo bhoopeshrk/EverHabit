@@ -6,9 +6,11 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.everhabit.domain.model.HabitId
 import dev.everhabit.domain.port.TimeProvider
+import dev.everhabit.domain.usecase.ArchiveHabit
 import dev.everhabit.domain.usecase.CompleteHabit
 import dev.everhabit.domain.usecase.ObserveHabitDetails
 import dev.everhabit.domain.usecase.ObserveHabitProgress
+import dev.everhabit.domain.usecase.RestoreHabit
 import dev.everhabit.domain.usecase.SkipHabit
 import dev.everhabit.domain.usecase.UndoCheckIn
 import java.time.LocalDate
@@ -28,6 +30,8 @@ class HabitDetailsViewModel @Inject constructor(
     private val completeHabit: CompleteHabit,
     private val skipHabit: SkipHabit,
     private val undoCheckIn: UndoCheckIn,
+    private val archiveHabit: ArchiveHabit,
+    private val restoreHabit: RestoreHabit,
     timeProvider: TimeProvider,
 ) : ViewModel() {
 
@@ -77,6 +81,18 @@ class HabitDetailsViewModel @Inject constructor(
     fun onUndo() {
         viewModelScope.launch {
             undoCheckIn(habitId, today)
+        }
+    }
+
+    fun onArchive() {
+        viewModelScope.launch {
+            archiveHabit(habitId)
+        }
+    }
+
+    fun onRestore() {
+        viewModelScope.launch {
+            restoreHabit(habitId)
         }
     }
 }

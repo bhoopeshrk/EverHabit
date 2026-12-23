@@ -3,7 +3,10 @@ package dev.everhabit.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.everhabit.domain.model.HabitId
+import dev.everhabit.domain.usecase.ObserveArchivedHabits
 import dev.everhabit.domain.usecase.ObserveStreakPolicy
+import dev.everhabit.domain.usecase.RestoreHabit
 import dev.everhabit.domain.usecase.SetStreakTolerance
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +20,9 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     observeStreakPolicy: ObserveStreakPolicy,
+    observeArchivedHabits: ObserveArchivedHabits,
     private val setStreakTolerance: SetStreakTolerance,
+    private val restoreHabit: RestoreHabit,
 ) : ViewModel() {
 
     private val errorMessage = MutableStateFlow<String?>(null)
@@ -25,11 +30,13 @@ class SettingsViewModel @Inject constructor(
     val state: StateFlow<SettingsUiState> = combine(
         observeStreakPolicy(),
         errorMessage,
-    ) { policy, error ->
+        observeArchivedHabits(),
+    ) { policy, error, archived ->
         SettingsUiState(
             tolerance = policy.toleratedMissedOccurrences,
             loading = false,
             errorMessage = error,
+            archivedHabits = archived,
         )
     }
         .catch { error ->
@@ -45,6 +52,16 @@ class SettingsViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = SettingsUiState(),
         )
+
+    fun onRestoreArchived(habitId: HabitId) {
+        viewModelScope.launch {
+            errorMessage.value = null
+            val result = restoreHabit(habitId)
+            if (result.isFailure) {
+                errorMessage.value = "Could not restore habit. Nothing was changed."
+            }
+        }
+    }
 
     fun onToleranceSelected(value: Int) {
         viewModelScope.launch {

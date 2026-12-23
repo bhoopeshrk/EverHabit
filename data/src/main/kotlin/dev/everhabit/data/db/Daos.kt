@@ -12,6 +12,9 @@ interface HabitDao {
     @Query("SELECT * FROM habits WHERE is_archived = 0 AND deleted_at IS NULL ORDER BY created_at, id")
     fun observeActive(): Flow<List<HabitRow>>
 
+    @Query("SELECT * FROM habits WHERE is_archived = 1 AND deleted_at IS NULL ORDER BY created_at, id")
+    fun observeArchived(): Flow<List<HabitRow>>
+
     @Query("SELECT * FROM habits WHERE id = :id AND deleted_at IS NULL")
     fun observeById(id: String): Flow<HabitRow?>
 

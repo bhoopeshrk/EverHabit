@@ -30,6 +30,9 @@ class RoomHabitRepository(
     override fun observeActiveHabits(): Flow<List<Habit>> =
         database.habits().observeActive().map { rows -> rows.map { it.toDomain() } }
 
+    override fun observeArchivedHabits(): Flow<List<Habit>> =
+        database.habits().observeArchived().map { rows -> rows.map { it.toDomain() } }
+
     override fun observeHabit(id: HabitId): Flow<Habit?> =
         database.habits().observeById(id.value).map { it?.toDomain() }
 

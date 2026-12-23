@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.everhabit.core.designsystem.component.BentoCard
 import dev.everhabit.core.designsystem.component.SectionLabel
 import dev.everhabit.core.designsystem.theme.Spacing
+import dev.everhabit.domain.model.HabitId
 import dev.everhabit.domain.model.StreakTolerance
 
 @Composable
@@ -40,6 +41,7 @@ fun SettingsRoute(
         state = state,
         onBack = onBack,
         onToleranceSelected = viewModel::onToleranceSelected,
+        onRestoreArchived = viewModel::onRestoreArchived,
         modifier = modifier,
     )
 }
@@ -49,6 +51,7 @@ fun SettingsScreen(
     state: SettingsUiState,
     onBack: () -> Unit,
     onToleranceSelected: (Int) -> Unit,
+    onRestoreArchived: (HabitId) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -145,6 +148,44 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+
+            BentoCard {
+                SectionLabel("Archived habits")
+                if (state.archivedHabits.isEmpty()) {
+                    Text(
+                        text = "No archived habits.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Text(
+                        text = "Archived habits are hidden from Today. Their history is kept.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(Spacing.xs))
+                    state.archivedHabits.forEach { habit ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = habit.name,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(
+                                onClick = { onRestoreArchived(habit.id) },
+                                modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
+                            ) {
+                                Text("Restore", style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+                    }
+                }
             }
         }
     }

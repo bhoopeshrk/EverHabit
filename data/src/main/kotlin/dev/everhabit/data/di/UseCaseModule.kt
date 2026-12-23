@@ -15,12 +15,15 @@ import dev.everhabit.domain.port.ScheduleRepository
 import dev.everhabit.domain.port.SettingsRepository
 import dev.everhabit.domain.port.TimeProvider
 import dev.everhabit.domain.port.TransactionRunner
+import dev.everhabit.domain.usecase.ArchiveHabit
 import dev.everhabit.domain.usecase.CompleteHabit
 import dev.everhabit.domain.usecase.CreateBinaryHabit
+import dev.everhabit.domain.usecase.ObserveArchivedHabits
 import dev.everhabit.domain.usecase.ObserveHabitDetails
 import dev.everhabit.domain.usecase.ObserveHabitProgress
 import dev.everhabit.domain.usecase.ObserveStreakPolicy
 import dev.everhabit.domain.usecase.ObserveTodayHabits
+import dev.everhabit.domain.usecase.RestoreHabit
 import dev.everhabit.domain.usecase.SetStreakTolerance
 import dev.everhabit.domain.usecase.SkipHabit
 import dev.everhabit.domain.usecase.UndoCheckIn
@@ -149,4 +152,23 @@ object UseCaseModule {
     @Singleton
     fun setStreakTolerance(settingsRepository: SettingsRepository): SetStreakTolerance =
         SetStreakTolerance(settingsRepository)
+
+    @Provides
+    @Singleton
+    fun observeArchivedHabits(habitRepository: HabitRepository): ObserveArchivedHabits =
+        ObserveArchivedHabits(habitRepository)
+
+    @Provides
+    @Singleton
+    fun archiveHabit(
+        habitRepository: HabitRepository,
+        timeProvider: TimeProvider,
+    ): ArchiveHabit = ArchiveHabit(habitRepository, timeProvider)
+
+    @Provides
+    @Singleton
+    fun restoreHabit(
+        habitRepository: HabitRepository,
+        timeProvider: TimeProvider,
+    ): RestoreHabit = RestoreHabit(habitRepository, timeProvider)
 }

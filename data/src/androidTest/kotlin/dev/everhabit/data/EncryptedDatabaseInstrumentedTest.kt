@@ -253,6 +253,34 @@ class EncryptedDatabaseInstrumentedTest {
         }
     }
 
+    @Test
+    fun archivedHabitsAreSeparatedFromActive() {
+        val name = "slice_archived"
+        val passphrase = requirePassphrase(name)
+        val database = open(name, passphrase)
+
+        runBlocking {
+            database.habits().insert(habitRow("h1", "Active"))
+            database.habits().insert(habitRow("h2", "Archived").copy(isArchived = true))
+
+            assertEquals(listOf("h1"), database.habits().observeActive().first().map { it.id })
+            assertEquals(listOf("h2"), database.habits().observeArchived().first().map { it.id })
+
+            database.habits().updateFields(
+                id = "h2",
+                name = "Archived",
+                description = null,
+                trackingType = "BINARY",
+                unit = null,
+                categoryId = null,
+                isArchived = false,
+                updatedAt = 2L,
+            )
+            assertEquals(2, database.habits().observeActive().first().size)
+            assertTrue(database.habits().observeArchived().first().isEmpty())
+        }
+    }
+
     private fun requirePassphrase(name: String): ByteArray {
         val result = DatabaseKeyManager(envelopeFile(name), databaseFile(name)).obtainPassphrase()
         assertTrue("key setup failed: $result", result is PassphraseResult.Available)
