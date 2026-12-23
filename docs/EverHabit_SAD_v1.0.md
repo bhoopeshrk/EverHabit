@@ -372,10 +372,27 @@ Friday should not lose its streak because Tuesday was not scheduled.
 
 The calculation must be deterministic and independently unit tested.
 
-**Open product rule:** Whether an explicitly skipped occurrence consumes
-the missed-occurrence allowance must be decided before the streak engine
-is finalized. The architecture should support that policy as a
-configurable domain rule.
+**Approved skip rule (2026-12-23):** The default policy is
+`DOES_NOT_CONSUME_TOLERANCE` (neutral). A skipped occurrence does not
+consume tolerance, does not reset the consecutive-miss counter, does not
+count as a completion or extend the streak, and consecutive missed
+occurrences on either side of a skip concatenate. The engine still
+accepts a `StreakPolicy` so `CONSUMES_TOLERANCE` and `BREAKS_STREAK`
+remain supported and unit-tested; one policy governs every screen.
+
+**Approved tolerance setting (2026-12-23):** Global (one value for all
+habits), integer 0–5, default 1. Stored as an app preference, not on the
+habit row.
+
+**Derived missed occurrences (2026-12-23):** `MISSED` is always derived
+from the applicable schedule version and the current local date. Only
+explicit `COMPLETED` and `SKIPPED` rows are persisted. A scheduled
+occurrence strictly before the evaluation date with no row is missed; the
+evaluation date's own unrecorded occurrence is pending, not missed.
+
+**Completion rate (2026-12-23):** completed ÷ (completed + missed), with
+skipped and pending occurrences excluded from both numerator and
+denominator. When the denominator is zero the rate is undefined.
 
 ### 7.5 Dashboard and Insights
 

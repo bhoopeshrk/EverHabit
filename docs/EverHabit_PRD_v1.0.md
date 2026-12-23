@@ -258,8 +258,18 @@ are tolerated; the third breaks it.
 Future scheduled occurrences must not break a streak. Non-scheduled days
 must not count as misses.
 
-The effect of an explicitly skipped occurrence must be separately
-defined. It must not automatically be treated as completed.
+Tolerance is a single global setting (not per habit), an integer from 0
+to 5 inclusive, with a default of 1.
+
+**Approved skip rule (2026-12-23):** An explicitly skipped occurrence is
+never treated as completed. Under the approved neutral policy it does not
+consume tolerance, does not reset the consecutive-miss sequence, and does
+not extend the streak; consecutive misses on either side of a skip are
+counted together. Skips are excluded from the denominator of completion
+rate. The domain keeps `SkippedOccurrenceBehavior` configurable so the
+other policies remain testable.
+
+`MISSED` is derived from schedule plus current date, never persisted.
 
 ### FR-08 --- Local Insights (P0 basic; P1 advanced)
 
@@ -676,8 +686,10 @@ them.
 
 ## 18. Open Questions
 
-1.  Should an explicitly skipped occurrence consume the
-    missed-occurrence tolerance?
+1.  ~~Should an explicitly skipped occurrence consume the
+    missed-occurrence tolerance?~~ **Resolved 2026-12-23:** neutral —
+    skips do not consume tolerance, do not reset the miss sequence, and
+    are excluded from completion-rate denominators.
 2.  Should users be able to record multiple independent check-ins for
     one scheduled occurrence, or should values be aggregated?
 3.  What is the representative Habo export format and which fields can

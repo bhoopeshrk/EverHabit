@@ -139,8 +139,19 @@ enum class SkippedOccurrenceBehavior {
 }
 ```
 
-The enum exposes possible policies. Product approval is still required
-before one behavior becomes the default.
+**Approved defaults (2026-12-23):**
+
+- Default policy: `DOES_NOT_CONSUME_TOLERANCE` (neutral). A skip does not
+  increment or reset the consecutive-miss counter, does not count as a
+  completed occurrence, and does not extend the streak. Misses before and
+  after a skip concatenate.
+- The other enum values remain supported and tested: `CONSUMES_TOLERANCE`
+  counts a skip as one missed occurrence (`M += 1`); `BREAKS_STREAK` ends
+  the current streak immediately regardless of tolerance.
+- Tolerance is global: `MIN_TOLERANCE = 0`, `MAX_TOLERANCE = 5`,
+  `DEFAULT_TOLERANCE = 1`. Values outside 0–5 are rejected by validation.
+- `MISSED` is derived, not persisted. Persisted check-in statuses remain
+  `COMPLETED` and `SKIPPED`.
 
 ## 4. Repository Contracts
 
@@ -342,9 +353,46 @@ active. - Complete, miss, miss: streak breaks. - A non-scheduled day has
 no effect. - A future scheduled occurrence has no effect on current
 failure status.
 
-The product must decide whether a skipped occurrence consumes tolerance,
-is neutral, or breaks the streak. The engine supports an explicit policy
-so this is not hardcoded into UI code.
+**Approved skip semantics:** The engine applies
+`policy.skippedOccurrenceBehavior` exactly as defined in §3.4. Under the
+approved default (`DOES_NOT_CONSUME_TOLERANCE`), a skip is invisible to
+both `M` and the completion count: misses before and after it are
+consecutive. It stays in history as an explicit `SKIPPED` row and is
+excluded from completion rate.
+
+**Approved derived-status rules (2026-12-23):**
+
+- Occurrences strictly before `asOfDate` with no check-in row are derived
+  misses and contribute to `M`.
+- The scheduled occurrence on `asOfDate` itself is pending until the
+  local date rolls over; it never breaks a streak and never counts as a
+  miss or in completion rate unless it has a `COMPLETED` row.
+- Future occurrences and non-scheduled dates have no effect.
+- `currentStreak` is the number of completed scheduled occurrences in the
+  active segment since its last break. A skip never increases it.
+- `longestStreak` is the maximum completed count of any historical
+  segment, including segments that later broke.
+- `toleratedMissesRemaining` is `T - M` for the trailing consecutive-miss
+  run of the active segment, or 0 when no streak is active.
+- `isCurrentlyActive` is true when the accepted occurrence sequence ends
+  with a non-broken segment containing at least one completion.
+- `lastCompletedDate` is the date of the most recent `COMPLETED`
+  occurrence at or before `asOfDate`.
+
+**Completion rate contract:**
+
+``` kotlin
+data class CompletionRate(
+    val completed: Int,
+    val missed: Int,
+    val skipped: Int,
+    /** completed / (completed + missed), or null when the denominator is 0. */
+    val rate: Double?
+)
+```
+
+Skipped occurrences are excluded from both numerator and denominator.
+Pending (today's unrecorded) and future occurrences are excluded too.
 
 ### Test cases
 

@@ -289,14 +289,22 @@ Suggested explanatory copy:
 > "Your streak is based on scheduled habit days. You can choose how many
 > scheduled occurrences you may miss before your streak resets."
 
-Provide a clear tolerance setting: - 0 missed occurrences. - 1 missed
-occurrence. - 2 missed occurrences. - Additional values as supported.
+Provide a clear **global** tolerance setting covering 0 through 5 missed
+occurrences inclusive, defaulting to 1. The control lives under Settings
+→ Habit behavior and streak tolerance and shows the current value as a
+short picker or stepper, not a free-text field.
 
 When a streak remains active after a miss, explain that the configured
-tolerance is being used. Avoid language that shames the user.
+tolerance is being used ("1 of 1 tolerance used"). Avoid language that
+shames the user.
 
-The effect of an explicitly skipped occurrence must follow the approved
-product rule and be explained in the interface.
+**Approved skip copy (2026-12-23):** skipping is neutral. Label the
+status `Skipped` and pair it with `Streak preserved` (existing copy:
+`"Skipped · Streak preserved"`). A short helper line under the actions
+explains: "Skipped days do not use your tolerance and do not break your
+streak." Do not imply a skip is a completion or that it adds to the
+streak. The Skip action is available for the current day's occurrence
+and can be undone; undo removes the skipped record.
 
 ## 8. Responsive and Adaptive Layouts
 

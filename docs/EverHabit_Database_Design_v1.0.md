@@ -237,7 +237,7 @@ Represents a user's record for a scheduled occurrence.
                                                             UTC instant
 
   status             TEXT/enum                          Yes COMPLETED,
-                                                            MISSED, SKIPPED
+                                                            SKIPPED (MISSED derived)
 
   numeric_value      REAL/decimal                        No Numerical habit
                      representation                         value
@@ -267,14 +267,16 @@ instead.
 Do not use a timestamp as the occurrence identity.
 
 Status semantics: - `COMPLETED`: the user recorded completion. -
-`MISSED`: the scheduled opportunity passed without completion; may be
-derived rather than manually stored depending on implementation. -
-`SKIPPED`: the user explicitly skipped the opportunity.
+`MISSED`: the scheduled opportunity passed without completion. **Decided
+2026-12-23: always derived**, never stored. - `SKIPPED`: the user
+explicitly skipped the opportunity; stored as an explicit row.
 
-Engineering decision: Consider storing only explicit user actions and
-deriving missed status from schedule plus current date. This avoids
-writing rows for every uncompleted occurrence. If missed rows are
-persisted, define how they are recalculated after schedule edits.
+Approved rule (2026-12-23): only explicit user actions are persisted
+(`COMPLETED`, `SKIPPED`). Missed status is derived from the applicable
+schedule version plus the evaluation date; a scheduled occurrence
+strictly before that date with no row is missed, while the current
+date's unrecorded occurrence is pending. Skipped rows remain excluded
+from tolerance consumption and from completion-rate denominators.
 
 ### 5.5 Reminder
 
@@ -319,8 +321,12 @@ achievement descriptions can evolve without rewriting user history.
 
 Use DataStore for simple application preferences such as: - Theme. -
 Default dashboard preferences. - App lock enabled state. - Reminder
-display preferences. - Streak tolerance defaults. - Onboarding
-completion.
+display preferences. - Global streak policy. - Onboarding completion.
+
+**Streak policy preference (approved 2026-12-23):** one global value
+for tolerance (integer 0–5, default 1) and the skipped-occurrence policy
+(default `DOES_NOT_CONSUME_TOLERANCE`). It lives in app preferences, not
+on the habit row, so no schema change is needed to configure it.
 
 Do not store raw encryption keys or passwords in DataStore. Sensitive
 key material belongs in the security/key-management design.
@@ -341,7 +347,14 @@ streak breaks when `M > T`.
 Non-scheduled dates do not count as misses. Future scheduled occurrences
 do not break a streak.
 
-The skipped-occurrence policy remains an open product decision.
+The skipped-occurrence policy is approved (2026-12-23) as neutral:
+skips do not consume tolerance, do not reset the consecutive-miss
+sequence, and do not count as completions. Completion rate uses
+`completed / (completed + missed)` and excludes skips.
+
+`MISSED` is not persisted (approved 2026-12-23). The schema stores only
+`COMPLETED` and `SKIPPED` check-in rows and derives missed occurrences
+from the schedule plus the evaluation date.
 
 ## 8. Date and Time Representation
 
