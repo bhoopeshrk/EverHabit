@@ -61,5 +61,6 @@ class DefaultScheduleEngine : ScheduleEngine {
 
     private fun recursOn(recurrence: Recurrence, date: LocalDate): Boolean = when (recurrence) {
         Recurrence.Daily -> true
+        is Recurrence.Weekdays -> date.dayOfWeek in recurrence.days
     }
 }

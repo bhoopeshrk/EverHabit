@@ -19,7 +19,7 @@ class HabitValidationException(val issue: HabitName.Issue) :
     IllegalArgumentException("invalid habit name: $issue")
 
 /**
- * Creates a BINARY habit with a daily schedule starting on [startDate].
+ * Creates a BINARY habit with [recurrence] (default [Recurrence.Daily]) starting on [startDate].
  *
  * The habit row and its first schedule version are written in one transaction so a partially
  * created habit can never appear on the dashboard.
@@ -32,7 +32,11 @@ class CreateBinaryHabit(
     private val timeProvider: TimeProvider,
 ) {
 
-    suspend operator fun invoke(name: String, startDate: LocalDate): Result<HabitId> {
+    suspend operator fun invoke(
+        name: String,
+        startDate: LocalDate,
+        recurrence: Recurrence = Recurrence.Daily,
+    ): Result<HabitId> {
         val validated = HabitName.validate(name)
         if (validated is HabitName.Result.Invalid) {
             return Result.failure(HabitValidationException(validated.issue))
@@ -56,7 +60,7 @@ class CreateBinaryHabit(
                     HabitSchedule(
                         id = ScheduleId(idProvider.newId()),
                         habitId = habitId,
-                        recurrence = Recurrence.Daily,
+                        recurrence = recurrence,
                         effectiveFrom = startDate,
                         effectiveUntilExclusive = null,
                     ),

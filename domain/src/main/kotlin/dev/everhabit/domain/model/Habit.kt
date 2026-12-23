@@ -1,5 +1,6 @@
 package dev.everhabit.domain.model
 
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 
@@ -56,8 +57,14 @@ data class HabitSchedule(
 sealed interface Recurrence {
     data object Daily : Recurrence
 
+    /** Scheduled only on [days]. Empty selection is invalid (EH-051). */
+    data class Weekdays(val days: Set<DayOfWeek>) : Recurrence {
+        init {
+            require(days.isNotEmpty()) { "weekday schedule cannot be empty" }
+        }
+    }
+
     // Declared by the parent specification; intentionally absent from this slice.
-    // data class Weekdays(val days: Set<DayOfWeek>) : Recurrence
     // data class Custom(val rule: CustomScheduleRule) : Recurrence
 }
 

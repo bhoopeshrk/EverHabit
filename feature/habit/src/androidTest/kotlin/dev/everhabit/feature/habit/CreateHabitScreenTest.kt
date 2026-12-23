@@ -36,6 +36,8 @@ class CreateHabitScreenTest {
                     ),
                     onNameChange = {},
                     onStartDateChange = {},
+                    onUseWeekdayScheduleChange = {},
+                    onToggleWeekday = {},
                     onSave = {},
                     onCancel = {},
                 )
@@ -56,6 +58,8 @@ class CreateHabitScreenTest {
                     state = state,
                     onNameChange = { state = state.copy(name = it) },
                     onStartDateChange = { state = state.copy(startDate = it) },
+                    onUseWeekdayScheduleChange = { state = state.copy(useWeekdaySchedule = it) },
+                    onToggleWeekday = {},
                     onSave = { saved = true },
                     onCancel = {},
                 )
@@ -66,5 +70,39 @@ class CreateHabitScreenTest {
         compose.onNodeWithText("Drink water").assertIsDisplayed()
         compose.onNodeWithText("Save habit").performClick()
         assertTrue(saved)
+    }
+
+    @Test
+    fun weekdayPickerShowsDaysAndEmptySelectionIssue() {
+        var state by mutableStateOf(
+            CreateHabitUiState(
+                startDate = date,
+                useWeekdaySchedule = true,
+                selectedWeekdays = emptySet(),
+                weekdayIssue = true,
+            ),
+        )
+
+        compose.setContent {
+            EverHabitTheme(darkTheme = true) {
+                CreateHabitScreen(
+                    state = state,
+                    onNameChange = {},
+                    onStartDateChange = {},
+                    onUseWeekdayScheduleChange = { state = state.copy(useWeekdaySchedule = it) },
+                    onToggleWeekday = { day ->
+                        state = state.copy(selectedWeekdays = state.selectedWeekdays + day)
+                    },
+                    onSave = {},
+                    onCancel = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText("Choose at least one weekday.").assertIsDisplayed()
+        compose.onNodeWithText("Mon").performClick()
+        assertTrue(
+            state.selectedWeekdays.contains(java.time.DayOfWeek.MONDAY),
+        )
     }
 }

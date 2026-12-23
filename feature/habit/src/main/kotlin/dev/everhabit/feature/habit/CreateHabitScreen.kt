@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -34,8 +35,10 @@ import dev.everhabit.core.designsystem.component.BentoCard
 import dev.everhabit.core.designsystem.component.EverHabitButton
 import dev.everhabit.core.designsystem.component.SectionLabel
 import dev.everhabit.core.designsystem.theme.Spacing
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 
 private val LongDateFormat: DateTimeFormatter =
@@ -58,6 +61,8 @@ fun CreateHabitRoute(
         state = state,
         onNameChange = viewModel::onNameChange,
         onStartDateChange = viewModel::onStartDateChange,
+        onUseWeekdayScheduleChange = viewModel::onUseWeekdayScheduleChange,
+        onToggleWeekday = viewModel::onToggleWeekday,
         onSave = viewModel::onSave,
         onCancel = onCancel,
         modifier = modifier,
@@ -70,6 +75,8 @@ fun CreateHabitScreen(
     state: CreateHabitUiState,
     onNameChange: (String) -> Unit,
     onStartDateChange: (LocalDate) -> Unit,
+    onUseWeekdayScheduleChange: (Boolean) -> Unit,
+    onToggleWeekday: (DayOfWeek) -> Unit,
     onSave: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
@@ -128,11 +135,45 @@ fun CreateHabitScreen(
             )
             Spacer(Modifier.height(Spacing.xs))
             SectionLabel("Schedule")
-            Text(
-                text = "Daily",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                FilterChip(
+                    selected = !state.useWeekdaySchedule,
+                    onClick = { onUseWeekdayScheduleChange(false) },
+                    label = { Text("Daily") },
+                    modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
+                )
+                FilterChip(
+                    selected = state.useWeekdaySchedule,
+                    onClick = { onUseWeekdayScheduleChange(true) },
+                    label = { Text("Weekdays") },
+                    modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
+                )
+            }
+            if (state.useWeekdaySchedule) {
+                Spacer(Modifier.height(Spacing.xs))
+                DayOfWeek.entries.chunked(4).forEach { rowDays ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        rowDays.forEach { day ->
+                            FilterChip(
+                                selected = day in state.selectedWeekdays,
+                                onClick = { onToggleWeekday(day) },
+                                label = {
+                                    Text(day.getDisplayName(TextStyle.SHORT, Locale.getDefault()))
+                                },
+                                modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(Spacing.xs))
+                }
+                if (state.weekdayIssue) {
+                    Text(
+                        text = "Choose at least one weekday.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
         }
 
         BentoCard {

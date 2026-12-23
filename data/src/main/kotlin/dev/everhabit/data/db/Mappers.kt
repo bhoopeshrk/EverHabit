@@ -9,6 +9,7 @@ import dev.everhabit.domain.model.HabitSchedule
 import dev.everhabit.domain.model.Recurrence
 import dev.everhabit.domain.model.ScheduleId
 import dev.everhabit.domain.model.TrackingType
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 
@@ -20,15 +21,40 @@ object RecurrenceCodec {
 
     const val TYPE_DAILY = "DAILY"
     const val CONFIG_V1_DAILY = """{"version":1}"""
+    const val TYPE_WEEKDAYS = "WEEKDAYS"
 
     fun encode(recurrence: Recurrence): Pair<String, String> = when (recurrence) {
         Recurrence.Daily -> TYPE_DAILY to CONFIG_V1_DAILY
+        is Recurrence.Weekdays -> {
+            val days = recurrence.days.sortedBy { it.value }
+                .joinToString(separator = ",") { "\"${it.name}\"" }
+            TYPE_WEEKDAYS to """{"version":1,"days":[$days]}"""
+        }
     }
 
     fun decode(type: String, config: String): Recurrence = when (type) {
         TYPE_DAILY -> Recurrence.Daily
+        TYPE_WEEKDAYS -> Recurrence.Weekdays(parseWeekdayDays(config))
         else -> error("unsupported schedule_type '$type' (config=$config)")
     }
+
+    private fun parseWeekdayDays(config: String): Set<DayOfWeek> {
+        val match = WEEKDAYS_CONFIG.matchEntire(config)
+            ?: error("unsupported WEEKDAYS schedule_config '$config'")
+        val raw = match.groupValues[1].trim()
+        if (raw.isEmpty()) error("WEEKDAYS schedule_config has no days: '$config'")
+        return raw.split(",").map { token ->
+            val name = token.trim().trim('"')
+            try {
+                DayOfWeek.valueOf(name)
+            } catch (e: IllegalArgumentException) {
+                throw IllegalStateException("unknown weekday '$name' in schedule_config '$config'")
+            }
+        }.toSet()
+    }
+
+    private val WEEKDAYS_CONFIG =
+        Regex("""\{"version":1,"days":\[([^\]]*)]}""")
 }
 
 fun HabitRow.toDomain(): Habit = Habit(

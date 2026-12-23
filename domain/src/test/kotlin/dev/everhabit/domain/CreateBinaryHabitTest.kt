@@ -70,6 +70,18 @@ class CreateBinaryHabitTest {
         assertEquals(null, schedule.effectiveUntilExclusive)
         assertEquals(dev.everhabit.domain.model.Recurrence.Daily, schedule.recurrence)
     }
+
+    @Test
+    fun `creates habit with weekday schedule when requested`() = runTest {
+        val weekdays = dev.everhabit.domain.model.Recurrence.Weekdays(
+            setOf(java.time.DayOfWeek.MONDAY, java.time.DayOfWeek.FRIDAY),
+        )
+
+        val result = useCase("Gym", LocalDate.of(2026, 12, 7), weekdays)
+
+        assertTrue(result.isSuccess)
+        assertEquals(weekdays, schedules.stored.value.single().recurrence)
+    }
 }
 
 class HabitNameTest {

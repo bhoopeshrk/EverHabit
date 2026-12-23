@@ -3,10 +3,12 @@ package dev.everhabit.feature.habit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.everhabit.domain.model.Recurrence
 import dev.everhabit.domain.port.TimeProvider
 import dev.everhabit.domain.usecase.CreateBinaryHabit
 import dev.everhabit.domain.usecase.HabitValidationException
 import dev.everhabit.domain.validation.HabitName
+import java.time.DayOfWeek
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,14 +36,41 @@ class CreateHabitViewModel @Inject constructor(
         _state.update { it.copy(startDate = date) }
     }
 
+    fun onUseWeekdayScheduleChange(value: Boolean) {
+        _state.update { it.copy(useWeekdaySchedule = value, weekdayIssue = false) }
+    }
+
+    fun onToggleWeekday(day: DayOfWeek) {
+        _state.update { state ->
+            val updated = if (day in state.selectedWeekdays) {
+                state.selectedWeekdays - day
+            } else {
+                state.selectedWeekdays + day
+            }
+            state.copy(selectedWeekdays = updated, weekdayIssue = false)
+        }
+    }
+
     fun onSave() {
         val current = _state.value
         if (current.saving) return
 
-        _state.update { it.copy(saving = true, saveFailed = false, nameIssue = null) }
+        val recurrence = if (current.useWeekdaySchedule) {
+            if (current.selectedWeekdays.isEmpty()) {
+                _state.update { it.copy(weekdayIssue = true) }
+                return
+            }
+            Recurrence.Weekdays(current.selectedWeekdays)
+        } else {
+            Recurrence.Daily
+        }
+
+        _state.update {
+            it.copy(saving = true, saveFailed = false, nameIssue = null, weekdayIssue = false)
+        }
 
         viewModelScope.launch {
-            val result = createBinaryHabit(current.name, current.startDate)
+            val result = createBinaryHabit(current.name, current.startDate, recurrence)
             result.fold(
                 onSuccess = {
                     _state.update { it.copy(saving = false, saved = true) }
