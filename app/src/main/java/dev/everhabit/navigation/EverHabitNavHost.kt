@@ -8,6 +8,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dev.everhabit.feature.habit.CreateHabitRoute
+import dev.everhabit.feature.habit.EditHabitRoute
 import dev.everhabit.feature.habit.HabitDetailsRoute
 import dev.everhabit.feature.settings.SettingsRoute
 import dev.everhabit.feature.today.DashboardRoute
@@ -16,10 +17,13 @@ object Destinations {
     const val Dashboard = "dashboard"
     const val CreateHabit = "create"
     const val HabitDetails = "details/{habitId}"
+    const val EditHabit = "edit/{habitId}"
     const val Settings = "settings"
     const val HabitIdArgument = "habitId"
 
     fun habitDetails(habitId: String): String = "details/$habitId"
+
+    fun editHabit(habitId: String): String = "edit/$habitId"
 }
 
 @Composable
@@ -48,8 +52,28 @@ fun EverHabitNavHost(
             arguments = listOf(
                 navArgument(Destinations.HabitIdArgument) { type = NavType.StringType },
             ),
+        ) { backStackEntry ->
+            val habitId = backStackEntry.arguments
+                ?.getString(Destinations.HabitIdArgument).orEmpty()
+            HabitDetailsRoute(
+                onBack = { navController.popBackStack() },
+                onEditHabit = {
+                    if (habitId.isNotEmpty()) {
+                        navController.navigate(Destinations.editHabit(habitId))
+                    }
+                },
+            )
+        }
+        composable(
+            route = Destinations.EditHabit,
+            arguments = listOf(
+                navArgument(Destinations.HabitIdArgument) { type = NavType.StringType },
+            ),
         ) {
-            HabitDetailsRoute(onBack = { navController.popBackStack() })
+            EditHabitRoute(
+                onSaved = { navController.popBackStack() },
+                onCancel = { navController.popBackStack() },
+            )
         }
     }
 }

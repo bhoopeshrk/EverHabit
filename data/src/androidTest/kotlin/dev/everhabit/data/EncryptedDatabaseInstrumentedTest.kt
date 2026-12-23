@@ -8,15 +8,21 @@ import dev.everhabit.data.db.CheckInRow
 import dev.everhabit.data.db.EverHabitDatabase
 import dev.everhabit.data.db.HabitRow
 import dev.everhabit.data.db.HabitScheduleRow
+import dev.everhabit.data.db.toRow
 import dev.everhabit.data.repository.RoomCheckInRepository
 import dev.everhabit.data.security.DatabaseKeyManager
 import dev.everhabit.data.security.PassphraseResult
 import dev.everhabit.domain.model.CheckInStatus
 import dev.everhabit.domain.model.HabitId
+import dev.everhabit.domain.model.HabitSchedule
+import dev.everhabit.domain.model.Recurrence
+import dev.everhabit.domain.model.ScheduleId
 import dev.everhabit.domain.port.IdProvider
 import java.io.File
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import org.junit.After
@@ -195,6 +201,56 @@ class EncryptedDatabaseInstrumentedTest {
         val result = DatabaseKeyManager(envelope, databaseFile(name)).obtainPassphrase()
         assertTrue(result is PassphraseResult.Unavailable)
         assertEquals(PassphraseResult.Reason.UNWRAP_FAILED, (result as PassphraseResult.Unavailable).reason)
+    }
+
+    @Test
+    fun habitEditAndScheduleVersioningPersistWithoutOverlap() {
+        val name = "slice_edit_versioning"
+        val passphrase = requirePassphrase(name)
+        val database = open(name, passphrase)
+
+        runBlocking {
+            database.habits().insert(habitRow("h1", "Drink water"))
+            database.schedules().insert(
+                scheduleRow("s1", "h1").copy(effectiveFrom = "2026-01-01"),
+            )
+
+            database.habits().updateFields(
+                id = "h1",
+                name = "Hydrate",
+                description = "morning glass",
+                trackingType = "BINARY",
+                unit = null,
+                categoryId = null,
+                isArchived = false,
+                updatedAt = 2L,
+            )
+            database.schedules().closeVersion("s1", "2026-02-01")
+            database.schedules().insert(
+                HabitSchedule(
+                    id = ScheduleId("s2"),
+                    habitId = HabitId("h1"),
+                    recurrence = Recurrence.Weekdays(setOf(DayOfWeek.MONDAY)),
+                    effectiveFrom = LocalDate.of(2026, 2, 1),
+                ).toRow(createdAt = Instant.EPOCH),
+            )
+
+            val habit = database.habits().findById("h1")
+            assertEquals("Hydrate", habit?.name)
+            assertEquals("morning glass", habit?.description)
+
+            val versions = database.schedules().observeForHabit("h1").first()
+            assertEquals(2, versions.size)
+            assertEquals("2026-02-01", versions.first { it.id == "s1" }.effectiveUntilExclusive)
+
+            assertEquals("s1", database.schedules().findCoveringForHabit("h1", "2026-01-15")?.id)
+            assertEquals("s2", database.schedules().findCoveringForHabit("h1", "2026-02-02")?.id)
+            val decoded = database.schedules().findCoveringForHabit("h1", "2026-02-02")!!
+                .let { row ->
+                    dev.everhabit.data.db.RecurrenceCodec.decode(row.scheduleType, row.scheduleConfig)
+                }
+            assertEquals(Recurrence.Weekdays(setOf(DayOfWeek.MONDAY)), decoded)
+        }
     }
 
     private fun requirePassphrase(name: String): ByteArray {

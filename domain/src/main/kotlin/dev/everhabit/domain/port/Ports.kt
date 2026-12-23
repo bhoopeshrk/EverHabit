@@ -15,6 +15,9 @@ interface HabitRepository {
     fun observeActiveHabits(): Flow<List<Habit>>
     fun observeHabit(id: HabitId): Flow<Habit?>
     suspend fun insert(habit: Habit)
+
+    /** Persists edits to an existing habit row. Tracking type must be preserved by the caller. */
+    suspend fun update(habit: Habit)
 }
 
 interface ScheduleRepository {
@@ -22,6 +25,12 @@ interface ScheduleRepository {
     fun observeScheduleForDate(habitId: HabitId, date: LocalDate): Flow<HabitSchedule?>
     fun observeSchedulesForHabit(habitId: HabitId): Flow<List<HabitSchedule>>
     suspend fun insert(schedule: HabitSchedule): ScheduleId
+
+    /**
+     * Closes a schedule version at [untilExclusive] (exclusive upper bound). The version row and
+     * its historical meaning for earlier dates are preserved; only the interval end is set.
+     */
+    suspend fun closeVersion(scheduleId: ScheduleId, untilExclusive: LocalDate)
 }
 
 interface CheckInRepository {

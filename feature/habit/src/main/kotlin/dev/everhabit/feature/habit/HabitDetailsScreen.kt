@@ -30,7 +30,10 @@ import dev.everhabit.core.designsystem.component.SectionLabel
 import dev.everhabit.core.designsystem.theme.Spacing
 import dev.everhabit.domain.model.CheckInStatus
 import dev.everhabit.domain.model.HabitProgress
+import dev.everhabit.domain.model.Recurrence
+import dev.everhabit.domain.model.TrackingType
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -40,6 +43,7 @@ private val DetailsDateFormat: DateTimeFormatter =
 @Composable
 fun HabitDetailsRoute(
     onBack: () -> Unit,
+    onEditHabit: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: HabitDetailsViewModel = hiltViewModel(),
 ) {
@@ -50,6 +54,7 @@ fun HabitDetailsRoute(
         onToggle = viewModel::onToggle,
         onSkip = viewModel::onSkip,
         onUndo = viewModel::onUndo,
+        onEditHabit = onEditHabit,
         modifier = modifier,
     )
 }
@@ -61,6 +66,7 @@ fun HabitDetailsScreen(
     onToggle: () -> Unit,
     onSkip: () -> Unit = {},
     onUndo: () -> Unit = onToggle,
+    onEditHabit: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -135,12 +141,18 @@ fun HabitDetailsScreen(
                     )
                     Spacer(Modifier.height(Spacing.xxs))
                     Text(
-                        text = "Binary · Daily",
+                        text = "${trackingLabel(details.habit.trackingType)} · ${recurrenceLabel(details.schedule?.recurrence)}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(Spacing.sm))
                     HabitStatusPill(status = status)
+                    TextButton(
+                        onClick = onEditHabit,
+                        modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
+                    ) {
+                        Text("Edit habit", style = MaterialTheme.typography.labelLarge)
+                    }
                     if (status == HabitStatusVisual.SKIPPED) {
                         Spacer(Modifier.height(Spacing.xxs))
                         Text(
@@ -275,4 +287,18 @@ private fun ProgressCard(progress: HabitProgress) {
             )
         }
     }
+}
+
+private fun trackingLabel(type: TrackingType): String = when (type) {
+    TrackingType.BINARY -> "Binary"
+    TrackingType.NUMERICAL -> "Numerical"
+    TrackingType.COUNT -> "Count"
+    TrackingType.DURATION -> "Duration"
+}
+
+private fun recurrenceLabel(recurrence: Recurrence?): String = when (recurrence) {
+    Recurrence.Daily -> "Daily"
+    is Recurrence.Weekdays -> recurrence.days.sortedBy { it.value }
+        .joinToString(", ") { it.getDisplayName(TextStyle.SHORT, Locale.getDefault()) }
+    null -> "Not scheduled"
 }

@@ -24,6 +24,7 @@ import dev.everhabit.domain.usecase.ObserveTodayHabits
 import dev.everhabit.domain.usecase.SetStreakTolerance
 import dev.everhabit.domain.usecase.SkipHabit
 import dev.everhabit.domain.usecase.UndoCheckIn
+import dev.everhabit.domain.usecase.UpdateHabit
 import javax.inject.Singleton
 
 /**
@@ -43,6 +44,22 @@ object UseCaseModule {
         idProvider: IdProvider,
         timeProvider: TimeProvider,
     ): CreateBinaryHabit = CreateBinaryHabit(
+        habitRepository = habitRepository,
+        scheduleRepository = scheduleRepository,
+        transactionRunner = transactionRunner,
+        idProvider = idProvider,
+        timeProvider = timeProvider,
+    )
+
+    @Provides
+    @Singleton
+    fun updateHabit(
+        habitRepository: HabitRepository,
+        scheduleRepository: ScheduleRepository,
+        transactionRunner: TransactionRunner,
+        idProvider: IdProvider,
+        timeProvider: TimeProvider,
+    ): UpdateHabit = UpdateHabit(
         habitRepository = habitRepository,
         scheduleRepository = scheduleRepository,
         transactionRunner = transactionRunner,

@@ -35,6 +35,10 @@ class FakeHabitRepository : HabitRepository {
     override suspend fun insert(habit: Habit) {
         stored.value = stored.value + habit
     }
+
+    override suspend fun update(habit: Habit) {
+        stored.value = stored.value.map { if (it.id == habit.id) habit else it }
+    }
 }
 
 class FakeScheduleRepository : ScheduleRepository {
@@ -54,6 +58,16 @@ class FakeScheduleRepository : ScheduleRepository {
     override suspend fun insert(schedule: HabitSchedule): ScheduleId {
         stored.value = stored.value + schedule
         return schedule.id
+    }
+
+    override suspend fun closeVersion(scheduleId: ScheduleId, untilExclusive: LocalDate) {
+        stored.value = stored.value.map { schedule ->
+            if (schedule.id == scheduleId) {
+                schedule.copy(effectiveUntilExclusive = untilExclusive)
+            } else {
+                schedule
+            }
+        }
     }
 }
 

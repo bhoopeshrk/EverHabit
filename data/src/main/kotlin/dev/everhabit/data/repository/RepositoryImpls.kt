@@ -36,6 +36,19 @@ class RoomHabitRepository(
     override suspend fun insert(habit: Habit) {
         database.habits().insert(habit.toRow())
     }
+
+    override suspend fun update(habit: Habit) {
+        database.habits().updateFields(
+            id = habit.id.value,
+            name = habit.name,
+            description = habit.description,
+            trackingType = habit.trackingType.name,
+            unit = habit.unit,
+            categoryId = habit.categoryId,
+            isArchived = habit.archived,
+            updatedAt = habit.updatedAt.toEpochMilli(),
+        )
+    }
 }
 
 class RoomScheduleRepository(
@@ -58,6 +71,10 @@ class RoomScheduleRepository(
     override suspend fun insert(schedule: HabitSchedule): ScheduleId {
         database.schedules().insert(schedule.toRow(createdAt = timeProvider.now()))
         return schedule.id
+    }
+
+    override suspend fun closeVersion(scheduleId: ScheduleId, untilExclusive: LocalDate) {
+        database.schedules().closeVersion(scheduleId.value, untilExclusive.toString())
     }
 }
 

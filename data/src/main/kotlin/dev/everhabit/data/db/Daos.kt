@@ -21,6 +21,30 @@ interface HabitDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(row: HabitRow)
 
+    @Query(
+        """
+        UPDATE habits
+        SET name = :name,
+            description = :description,
+            tracking_type = :trackingType,
+            unit = :unit,
+            category_id = :categoryId,
+            is_archived = :isArchived,
+            updated_at = :updatedAt
+        WHERE id = :id
+        """,
+    )
+    suspend fun updateFields(
+        id: String,
+        name: String,
+        description: String?,
+        trackingType: String,
+        unit: String?,
+        categoryId: String?,
+        isArchived: Boolean,
+        updatedAt: Long,
+    )
+
     @Query("SELECT COUNT(*) FROM habits")
     suspend fun count(): Int
 }
@@ -71,6 +95,15 @@ interface ScheduleDao {
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(row: HabitScheduleRow)
+
+    @Query(
+        """
+        UPDATE habit_schedules
+        SET effective_until_exclusive = :untilExclusive
+        WHERE id = :scheduleId
+        """,
+    )
+    suspend fun closeVersion(scheduleId: String, untilExclusive: String)
 }
 
 @Dao

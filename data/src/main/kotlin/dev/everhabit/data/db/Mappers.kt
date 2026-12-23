@@ -53,8 +53,9 @@ object RecurrenceCodec {
         }.toSet()
     }
 
+    // Android regex (ICU) rejects [^\]] and a bare ] used by the JVM tests, so capture greedily.
     private val WEEKDAYS_CONFIG =
-        Regex("""\{"version":1,"days":\[([^\]]*)]}""")
+        Regex("""\{"version":1,"days":\[(.*)\]\}""")
 }
 
 fun HabitRow.toDomain(): Habit = Habit(
