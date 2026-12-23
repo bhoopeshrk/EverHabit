@@ -155,67 +155,81 @@ enum class SkippedOccurrenceBehavior {
 
 ## 4. Repository Contracts
 
+The contracts below reflect the implemented ports in
+`domain/port/Ports.kt` as of 2026-12-23. An earlier revision of this
+section used command objects (`createHabit(command)`,
+`replaceScheduleFrom(...)`) and single-entry flows; those variants were
+superseded by the implemented observer/insert/update style and are no
+longer normative.
+
 ### 4.1 HabitRepository
 
 ``` kotlin
 interface HabitRepository {
-    fun observeHabits(includeArchived: Boolean = false): Flow<List<Habit>>
-    suspend fun getHabit(id: HabitId): Habit?
-    suspend fun createHabit(command: CreateHabitCommand): HabitId
-    suspend fun updateHabit(command: UpdateHabitCommand)
-    suspend fun archiveHabit(id: HabitId)
-    suspend fun restoreArchivedHabit(id: HabitId)
+    fun observeActiveHabits(): Flow<List<Habit>>
+    fun observeArchivedHabits(): Flow<List<Habit>>
+    fun observeHabit(id: HabitId): Flow<Habit?>
+    suspend fun insert(habit: Habit)
+
+    /** Persists edits to an existing habit row. Tracking type must be preserved by the caller. */
+    suspend fun update(habit: Habit)
 }
 ```
+
+Archive/restore are habit-row updates through `update` (the `archived`
+flag), orchestrated by the `ArchiveHabit`/`RestoreHabit` use cases.
 
 ### 4.2 ScheduleRepository
 
 ``` kotlin
 interface ScheduleRepository {
-    suspend fun getScheduleForDate(
-        habitId: HabitId,
-        date: LocalDate
-    ): HabitSchedule?
+    fun observeSchedulesForDate(date: LocalDate): Flow<List<HabitSchedule>>
+    fun observeScheduleForDate(habitId: HabitId, date: LocalDate): Flow<HabitSchedule?>
+    fun observeSchedulesForHabit(habitId: HabitId): Flow<List<HabitSchedule>>
+    suspend fun insert(schedule: HabitSchedule): ScheduleId
 
-    suspend fun getSchedules(
-        habitId: HabitId,
-        from: LocalDate,
-        untilExclusive: LocalDate
-    ): List<HabitSchedule>
-
-    suspend fun replaceScheduleFrom(
-        habitId: HabitId,
-        newSchedule: Recurrence,
-        effectiveFrom: LocalDate
-    ): ScheduleId
+    /**
+     * Closes a schedule version at [untilExclusive] (exclusive upper bound). The version row and
+     * its historical meaning for earlier dates are preserved; only the interval end is set.
+     */
+    suspend fun closeVersion(scheduleId: ScheduleId, untilExclusive: LocalDate)
 }
 ```
 
-Replacing a schedule must close or supersede the previous effective
-interval without rewriting historical schedules.
+Replacing a schedule must close the previous effective interval at the
+new version's `effectiveFrom` and insert the new version, without
+rewriting historical schedules. The `UpdateHabit` use case owns this
+rule; there is no single `replaceScheduleFrom` repository call.
 
 ### 4.3 CheckInRepository
 
 ``` kotlin
 interface CheckInRepository {
-    fun observeCheckIns(
-        habitId: HabitId,
-        from: LocalDate,
-        untilExclusive: LocalDate
-    ): Flow<List<CheckIn>>
+    fun observeCheckInsForDate(date: LocalDate): Flow<List<CheckIn>>
+    fun observeCheckIn(habitId: HabitId, date: LocalDate): Flow<CheckIn?>
+    fun observeCheckInsForHabit(habitId: HabitId): Flow<List<CheckIn>>
 
-    suspend fun getCheckIn(
-        habitId: HabitId,
-        occurrenceDate: LocalDate
-    ): CheckIn?
+    /**
+     * Inserts or replaces the COMPLETED check-in for the given occurrence. Implementations must be
+     * idempotent so a double tap cannot create a duplicate row.
+     */
+    suspend fun upsertCompleted(habitId: HabitId, date: LocalDate, at: Instant): CheckInId
 
-    suspend fun recordCheckIn(command: RecordCheckInCommand): CheckInId
-    suspend fun updateCheckIn(command: UpdateCheckInCommand)
-    suspend fun deleteCheckIn(id: CheckInId)
+    /**
+     * Inserts or replaces the SKIPPED check-in for the given occurrence. Like completion this is
+     * idempotent and never creates a second row for the same occurrence.
+     */
+    suspend fun upsertSkipped(habitId: HabitId, date: LocalDate, at: Instant): CheckInId
+
+    /** Removes the check-in for the occurrence. No-op when none exists. */
+    suspend fun deleteForOccurrence(habitId: HabitId, date: LocalDate)
 }
 ```
 
-### 4.4 ReminderRepository
+### 4.4 ReminderRepository (planned, not implemented)
+
+Reminders (EH-100/EH-101) are not implemented yet; the contract below
+remains the target shape.
 
 ``` kotlin
 interface ReminderRepository {
@@ -230,54 +244,90 @@ interface ReminderRepository {
 
 ``` kotlin
 interface SettingsRepository {
-    val streakPolicy: Flow<StreakPolicy>
-    suspend fun updateStreakPolicy(policy: StreakPolicy)
-    val themePreference: Flow<ThemePreference>
-    suspend fun updateThemePreference(value: ThemePreference)
+    fun observeStreakPolicy(): Flow<StreakPolicy>
+    suspend fun setToleratedMissedOccurrences(value: Int)
+}
+```
+
+Only the streak policy is persisted today. Theme preference storage is
+planned and not implemented.
+
+### 4.6 Infrastructure ports
+
+``` kotlin
+/** Keeps multi-table writes atomic without leaking a persistence library into the domain. */
+interface TransactionRunner {
+    suspend fun <T> inTransaction(block: suspend () -> T): T
+}
+
+interface IdProvider {
+    fun newId(): String
+}
+
+/**
+ * All "now" and "today" lookups go through this port. The domain must never call
+ * [LocalDate.now] or [System.currentTimeMillis] directly.
+ */
+interface TimeProvider {
+    fun now(): Instant
+    fun today(): LocalDate
 }
 ```
 
 ## 5. Use Cases
 
-### Habit use cases
+Implemented use case classes as of 2026-12-23 (in
+`domain/usecase/`). An earlier revision of this section listed target
+names (`CreateHabit`, `GetHabitDetails`, `RecordCheckIn`, ...); those
+were superseded by the implemented names below. Planned items are
+marked as such.
 
--   `CreateHabit`
--   `UpdateHabit`
--   `ArchiveHabit`
--   `RestoreHabit`
--   `GetHabitDetails`
--   `ObserveHabits`
+### Habit use cases (implemented)
+
+-   `CreateBinaryHabit` --- create a binary habit with a daily or
+    weekday schedule, transactionally
+-   `UpdateHabit` --- edit name/description; appends a new schedule
+    version when the recurrence changes
+-   `ArchiveHabit` / `RestoreHabit` --- idempotent archive flag toggles
+-   `ObserveArchivedHabits`
+-   `ObserveHabitDetails` --- habit + covering schedule + check-in for a date
+-   `ObserveTodayHabits` --- habits scheduled for the requested date
 
 ### Schedule use cases
 
--   `SetHabitSchedule`
--   `GetScheduleForDate`
--   `GetScheduledOccurrences`
--   `PreviewScheduleChange`
+No standalone schedule use cases are implemented. Schedule changes are
+part of `UpdateHabit`; occurrence enumeration is owned by
+`ScheduleEngine` (Section 6). Planned: `PreviewScheduleChange`
+(EH-052 follow-up, not implemented).
 
-### Check-in use cases
+### Check-in use cases (implemented)
 
--   `RecordCheckIn`
--   `UpdateCheckIn`
--   `DeleteCheckIn`
--   `GetCheckInForOccurrence`
+-   `CompleteHabit` --- idempotent binary completion
+-   `SkipHabit` --- idempotent skip
+-   `UndoCheckIn` --- remove the occurrence row (idempotent no-op)
 
-### Streak and insights use cases
+Planned: value-bearing recording for numerical/count/duration tracking
+(EH-061, EH-062) and historical check-in editing (EH-064).
 
--   `CalculateCurrentStreak`
--   `CalculateLongestStreak`
--   `CalculateCompletionRate`
--   `GetDashboardSummary`
--   `GetHabitProgress`
+### Streak and insights use cases (implemented)
 
-### Reminder use cases
+-   `ObserveHabitProgress` --- shared streak + completion-rate read model
+    for every screen
+-   `ObserveStreakPolicy` / `SetStreakTolerance`
+
+Current/longest streak and completion-rate calculation live in
+`StreakEngine` and `CompletionRateCalculator` (Section 7), not in
+separate `Calculate*` use cases. Planned: weekly/monthly summaries
+(EH-092) and dashboard summary aggregation.
+
+### Reminder use cases (planned, not implemented)
 
 -   `CreateReminder`
 -   `UpdateReminder`
 -   `DeleteReminder`
 -   `ReconcileReminderSchedules`
 
-### Portability use cases
+### Portability use cases (planned, not implemented)
 
 -   `ExportCsv`
 -   `PreviewCsvImport`

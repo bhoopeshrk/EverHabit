@@ -10,7 +10,7 @@
 </p>
 
 > [!IMPORTANT]
-> EverHabit is at the specification stage. This repository currently contains the product, architecture, UX, and database documentation plus brand assets. The Android application has not been implemented yet.
+> EverHabit is in active implementation. Core tracking works end to end: create/edit/archive habits, daily and weekday schedules with versioned history, binary check-ins with skip, streaks with configurable tolerance, and an encrypted local database. Calendar, insights, reminders, backup/restore, and numerical/duration check-ins are not implemented yet. Per-story status lives in the [implementation backlog](docs/EverHabit_Implementation_Backlog_v1.0.md); evidence per slice lives in the verification documents under `docs/`.
 
 ## Why EverHabit
 
@@ -48,7 +48,7 @@ Most habit trackers ask you to create an account and hand over your daily routin
 | UI | Jetpack Compose, Material 3 |
 | Architecture | Clean Architecture + MVVM |
 | Dependency injection | Hilt |
-| Persistence | Room with an encrypted SQLite implementation (selection pending validation) |
+| Persistence | Room with SQLCipher encrypted SQLite (in use; formal approval still pending) |
 | Settings | DataStore |
 | Background work | WorkManager, AlarmManager for reminders |
 | Build | Gradle Kotlin DSL with a version catalog |
@@ -72,6 +72,11 @@ Schedule and streak logic is deterministic and independently unit tested. Occurr
 ## Repository layout
 
 ```text
+app/      Android application, entry point, navigation
+core/     Design system (theme, tokens, shared components)
+domain/   Pure Kotlin domain: models, engines, use cases, ports
+data/     Room + encrypted persistence, DataStore settings, Hilt wiring
+feature/  Feature modules: today (dashboard), habit, settings
 assets/   Brand assets (logo variants)
 docs/     Product, architecture, UX, database, and design specifications
 ```
@@ -87,9 +92,18 @@ docs/     Product, architecture, UX, database, and design specifications
 | [API & Domain Specification](docs/EverHabit_API_Domain_Specification_v1.0.md) | Domain models, repository contracts, use cases, streak semantics |
 | [UI/UX Specification](docs/EverHabit_UI_UX_Specification_v1.0.md) | Navigation, screens, interaction patterns, accessibility |
 | [Design System](docs/everhabit_design_system.md) | Botanical Bento palette, typography, spacing, motion, components |
-| [Implementation Backlog](docs/EverHabit_Implementation_Backlog_v1.0.md) | Epics, stories, acceptance criteria, first implementation sequence |
+| [Implementation Backlog](docs/EverHabit_Implementation_Backlog_v1.0.md) | Epics, stories, acceptance criteria, per-story delivery status, first implementation sequence |
+| [Vertical Slice Verification](docs/EverHabit_Vertical_Slice_Verification_v1.0.md) | First end-to-end slice: encrypted Room, create/check-in, dashboard |
+| [Streak Slice Verification](docs/EverHabit_Streak_Slice_Verification_v1.0.md) | EH-063: tolerance, neutral skip, derived missed, completion rate |
+| [Weekday/Edit/Archive Verification](docs/EverHabit_Weekday_Edit_Archive_Verification_v1.0.md) | EH-051, EH-041, EH-052, EH-042 evidence and gaps |
 
 ## Roadmap
+
+Current status (2026-12-23): phases 0--2 are substantially implemented (encrypted Room on API 26,
+Gradle/Compose/Hilt foundation, habit CRUD, schedules, check-ins, streak engine). Stories marked
+`Done` in the backlog: EH-040, EH-041, EH-042, EH-050, EH-051, EH-052, EH-060, EH-063. Next up by
+backlog sequence: EH-080 calendar overview. Phase 0 sign-off items that remain open: formal
+SQLCipher approval, backup KDF choice, timezone policy (EH-053).
 
 | Phase | Focus |
 | --- | --- |

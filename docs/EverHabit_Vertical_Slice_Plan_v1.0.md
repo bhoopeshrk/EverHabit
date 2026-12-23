@@ -2,7 +2,12 @@
 
 **Version:** 1.0\
 **Date:** 30 November 2026\
-**Status:** Approved for implementation (pending Phase 0 spike results)\
+**Status:** Implemented and superseded --- this plan describes the first slice only. Later slices
+(weekday schedules, streak policy, habit editing/schedule versioning, archive/restore) are
+recorded in `docs/EverHabit_Streak_Slice_Verification_v1.0.md` and
+`docs/EverHabit_Weekday_Edit_Archive_Verification_v1.0.md`; per-story status is in the
+implementation backlog. Statements below such as "Weekdays not implemented in the slice" are
+historical to this slice, not current repository state.\
 **Parent documents:** EverHabit PRD v1.0; EverHabit SAD v1.0; EverHabit API & Domain Specification v1.0; EverHabit Database Design v1.0; EverHabit UI/UX Specification v1.0; everhabit_design_system.md; EverHabit Implementation Backlog v1.0; EverHabit Technical Spike v1.0
 
 ------------------------------------------------------------------------

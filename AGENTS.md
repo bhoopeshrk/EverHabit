@@ -2,11 +2,19 @@
 
 ## Repository state
 
-This is a **specification-stage repository**: there is no Gradle project, source code, or test suite yet. Do not invent build, lint, or test commands, and do not assume Android tooling is installed. When implementation starts, follow the Phase 0 spikes in `docs/EverHabit_Technical_Spike_v1.0.md` before scaffolding features.
+Implementation is underway: a Gradle Kotlin DSL project exists with `app`, `core:designsystem`, `domain` (pure Kotlin/JVM), `data`, and `feature` (`today`, `habit`, `settings`) modules, plus JVM, instrumented, and Compose test suites. Core tracking is implemented end to end (see backlog `Status:` lines for EH-040/041/042/050/051/052/060/063). Working commands from a worktree root (needs `local.properties` pointing at the Android SDK; copy it from an existing worktree if missing):
+
+```powershell
+.\gradlew.bat :domain:test :data:testDebugUnitTest
+.\gradlew.bat :app:assembleDebug :app:assembleRelease
+.\gradlew.bat :feature:habit:connectedDebugAndroidTest   # one emulator at a time (EverHabitApi26 or Pixel_10)
+```
+
+Do not assume Android tooling beyond what runs here; emulator-only passes are not physical-device proof. Follow the Phase 0 spike exit criteria in `docs/EverHabit_Technical_Spike_v1.0.md` for still-open validation items (formal SQLCipher approval, backup KDF, timezone policy).
 
 `docs/` and `assets/` are intentionally tracked. `.gitignore` already covers Gradle/Android build output, IDE files, local configuration, and signing material (`local.properties`, `*.jks`, `*.keystore`, `keystore.properties`, `google-services.json`); keep secrets out of those paths rather than adding new ignore rules after the fact.
 
-`LICENSE`, `NOTICE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`, and `ROADMAP.md` are required by backlog story EH-160 but do not exist yet. Do not reference them as if present, and do not copy the GPL text without checking the intended license file setup.
+`LICENSE` and `README.md` exist at the repository root. `NOTICE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`, and `ROADMAP.md` are required by backlog story EH-160 but do not exist yet. Do not reference them as if present, and do not copy the GPL text without checking the intended license file setup.
 
 ## Sources of truth
 
@@ -21,7 +29,8 @@ Read these before changing requirements or architecture. Precedence when documen
 | `docs/EverHabit_API_Domain_Specification_v1.0.md` | Kotlin contracts, use cases, streak/check-in semantics |
 | `docs/EverHabit_UI_UX_Specification_v1.0.md` | Navigation, screens, accessibility, copy tone |
 | `docs/everhabit_design_system.md` | Visual tokens (Botanical Bento) |
-| `docs/EverHabit_Implementation_Backlog_v1.0.md` | Epics, story IDs (`EH-###`), done criteria |
+| `docs/EverHabit_Implementation_Backlog_v1.0.md` | Epics, story IDs (`EH-###`), done criteria, per-story delivery status |
+| `docs/EverHabit_*_Verification_v1.0.md` | Per-slice verification records: commands, counts, acceptance mapping, gaps |
 
 ## Non-negotiable constraints
 
