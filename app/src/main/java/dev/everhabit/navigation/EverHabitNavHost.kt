@@ -7,7 +7,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import dev.everhabit.feature.calendar.CalendarDayRoute
 import dev.everhabit.feature.calendar.CalendarRoute
+import java.time.LocalDate
 import dev.everhabit.feature.habit.CreateHabitRoute
 import dev.everhabit.feature.habit.EditHabitRoute
 import dev.everhabit.feature.habit.HabitDetailsRoute
@@ -21,9 +23,13 @@ object Destinations {
     const val EditHabit = "edit/{habitId}"
     const val Settings = "settings"
     const val Calendar = "calendar"
+    const val CalendarDay = "calendar-day/{date}"
     const val HabitIdArgument = "habitId"
+    const val DateArgument = "date"
 
     fun habitDetails(habitId: String): String = "details/$habitId"
+
+    fun calendarDay(date: LocalDate): String = "calendar-day/$date"
 
     fun editHabit(habitId: String): String = "edit/$habitId"
 }
@@ -45,7 +51,25 @@ fun EverHabitNavHost(
             SettingsRoute(onBack = { navController.popBackStack() })
         }
         composable(Destinations.Calendar) {
-            CalendarRoute(onBack = { navController.popBackStack() })
+            CalendarRoute(
+                onBack = { navController.popBackStack() },
+                onDaySelected = { date ->
+                    navController.navigate(Destinations.calendarDay(date))
+                },
+            )
+        }
+        composable(
+            route = Destinations.CalendarDay,
+            arguments = listOf(
+                navArgument(Destinations.DateArgument) { type = NavType.StringType },
+            ),
+        ) {
+            CalendarDayRoute(
+                onBack = { navController.popBackStack() },
+                onOpenHabit = { id ->
+                    navController.navigate(Destinations.habitDetails(id.value))
+                },
+            )
         }
         composable(Destinations.CreateHabit) {
             CreateHabitRoute(

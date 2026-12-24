@@ -105,6 +105,26 @@ class CalendarScreenTest {
     }
 
     @Test
+    fun tappingDayInvokesDaySelected() {
+        var selectedDate: LocalDate? = null
+
+        compose.setContent {
+            EverHabitTheme(darkTheme = true) {
+                CalendarScreen(
+                    state = content(),
+                    onBack = {},
+                    onDaySelected = { selectedDate = it },
+                )
+            }
+        }
+
+        compose.onNodeWithContentDescription("Monday 5 January 2026: Drink water: Completed")
+            .performScrollTo()
+            .performClick()
+        assertEquals(LocalDate.of(2026, 1, 5), selectedDate)
+    }
+
+    @Test
     fun habitFilterChipInvokesCallback() {
         var selected: HabitId? = habitId // start filtered to habit; clicking All clears below
 

@@ -2,7 +2,7 @@
 
 **Version:** 1.0\
 **Date:** 2026-12-24\
-**Scope:** Month calendar overview with habit filter (EH-080)\
+**Scope:** Month calendar overview with habit filter (EH-080); date detail addendum EH-081 (v1.1)\
 **Branch:** `feat/calendar-overview`\
 **Status:** Automated JVM and emulator checks passing on API 26; API 36 and physical-device validation remain release gates
 
@@ -107,3 +107,23 @@ UI specification additions also covered: habit filter (All habits / per-habit ch
 | Version | Date | Change |
 | --- | --- | --- |
 | 1.0 | 2026-12-24 | Initial calendar slice verification record: domain/data/UI tests on API 26, EH-080 mapping, gaps |
+| 1.1 | 2026-12-24 | EH-081 date detail addendum (below) |
+
+## 7. EH-081 Date Detail Addendum (v1.1)
+
+Calendar day cells are tappable and open a date detail screen
+(`calendar-day/{date}`) listing the selected date's scheduled occurrences. Rows reuse the
+domain-derived statuses from `ObserveMonthOverview` (the ViewModel only selects the requested
+day) and open Habit Details. Non-scheduled dates show "No habits scheduled on this date." with
+supportive copy and no missed/failure framing.
+
+| Criterion | Evidence | Status |
+| --- | --- | --- |
+| Selecting a date shows relevant scheduled occurrences | `CalendarDayViewModel` over `ObserveMonthOverview`; UI tests | Implemented and tested |
+| User can open habit details | Occurrence row tap + accessible description; UI test | Implemented and tested |
+| Non-scheduled dates not represented as failures | Neutral empty state; UI test asserts no "Missed" copy | Implemented and tested |
+
+Re-run for v1.1: JVM suites unchanged (domain 67, data unit 5, all pass); debug/release builds
+pass; connected tests pass on `EverHabitApi26` — calendar 6 (3 overview + 1 day-tap + 2 date
+detail), habit 9, today 5, settings 2, data 12, app 1. Gaps from §5 unchanged except date
+detail, which is now implemented; history editing (EH-064) remains the follow-up.

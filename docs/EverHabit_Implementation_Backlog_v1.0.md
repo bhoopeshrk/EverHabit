@@ -363,6 +363,10 @@ descriptions.
 
 **Priority:** P0 · **Size:** M
 
+**Status:** Done (2026-12-24) --- tapping a calendar day shows its scheduled occurrences with
+derived statuses; rows open Habit Details; non-scheduled dates show a neutral empty state.
+Evidence: `docs/EverHabit_Calendar_Slice_Verification_v1.0.md` (v1.1 addendum).
+
 Acceptance criteria: - Selecting a date shows relevant scheduled
 occurrences. - User can open habit details and history. - Non-scheduled
 dates are not incorrectly represented as failures.

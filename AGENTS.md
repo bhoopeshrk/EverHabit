@@ -2,7 +2,7 @@
 
 ## Repository state
 
-Implementation is underway: a Gradle Kotlin DSL project exists with `app`, `core:designsystem`, `domain` (pure Kotlin/JVM), `data`, and `feature` (`today`, `habit`, `settings`, `calendar`) modules, plus JVM, instrumented, and Compose test suites. Core tracking is implemented end to end (see backlog `Status:` lines for EH-040/041/042/050/051/052/060/063/080). Working commands from a worktree root (needs `local.properties` pointing at the Android SDK; copy it from an existing worktree if missing):
+Implementation is underway: a Gradle Kotlin DSL project exists with `app`, `core:designsystem`, `domain` (pure Kotlin/JVM), `data`, and `feature` (`today`, `habit`, `settings`, `calendar`) modules, plus JVM, instrumented, and Compose test suites. Core tracking is implemented end to end (see backlog `Status:` lines for EH-040/041/042/050/051/052/060/063/080/081). Working commands from a worktree root (needs `local.properties` pointing at the Android SDK; copy it from an existing worktree if missing):
 
 ```powershell
 .\gradlew.bat :domain:test :data:testDebugUnitTest

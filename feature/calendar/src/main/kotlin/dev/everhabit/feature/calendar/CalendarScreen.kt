@@ -2,6 +2,7 @@ package dev.everhabit.feature.calendar
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +30,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +45,7 @@ import dev.everhabit.domain.model.CalendarOccurrenceStatus
 import dev.everhabit.domain.model.Habit
 import dev.everhabit.domain.model.HabitId
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -58,6 +59,7 @@ private val DayDescriptionFormat: DateTimeFormatter =
 @Composable
 fun CalendarRoute(
     onBack: () -> Unit,
+    onDaySelected: (LocalDate) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: CalendarViewModel = hiltViewModel(),
 ) {
@@ -69,6 +71,7 @@ fun CalendarRoute(
         onNextMonth = viewModel::onNextMonth,
         onToday = viewModel::onToday,
         onHabitSelected = viewModel::onHabitSelected,
+        onDaySelected = onDaySelected,
         modifier = modifier,
     )
 }
@@ -81,6 +84,7 @@ fun CalendarScreen(
     onNextMonth: () -> Unit = {},
     onToday: () -> Unit = {},
     onHabitSelected: (HabitId?) -> Unit = {},
+    onDaySelected: (LocalDate) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -140,7 +144,7 @@ fun CalendarScreen(
                     onHabitSelected = onHabitSelected,
                 )
                 LegendCard()
-                MonthGrid(state = state)
+                MonthGrid(state = state, onDaySelected = onDaySelected)
             }
         }
     }
@@ -258,7 +262,10 @@ private fun LegendCard() {
 }
 
 @Composable
-private fun MonthGrid(state: CalendarUiState.Content) {
+private fun MonthGrid(
+    state: CalendarUiState.Content,
+    onDaySelected: (LocalDate) -> Unit,
+) {
     val habitNames = state.habits.associate { it.id to it.name }
     val leadingBlanks = state.month.atDay(1).dayOfWeek.value - 1
     val cells: List<CalendarDay?> = List(leadingBlanks) { null } + state.days
@@ -286,6 +293,7 @@ private fun MonthGrid(state: CalendarUiState.Content) {
                             day = day,
                             isToday = day.date == state.today,
                             habitNames = habitNames,
+                            onClick = { onDaySelected(day.date) },
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -303,6 +311,7 @@ private fun DayCell(
     day: CalendarDay,
     isToday: Boolean,
     habitNames: Map<HabitId, String>,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val border = if (isToday) {
@@ -314,7 +323,8 @@ private fun DayCell(
         modifier = modifier
             .height(52.dp)
             .then(border)
-            .clearAndSetSemantics {
+            .clickable(onClick = onClick)
+            .semantics(mergeDescendants = true) {
                 contentDescription = dayDescription(day, habitNames)
             },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -342,7 +352,7 @@ private fun DayCell(
 
 /** Shape-coded status mark. Meaning is also carried by the cell's text description and legend. */
 @Composable
-private fun StatusGlyph(status: CalendarOccurrenceStatus, glyphSize: androidx.compose.ui.unit.Dp) {
+internal fun StatusGlyph(status: CalendarOccurrenceStatus, glyphSize: androidx.compose.ui.unit.Dp) {
     val onSurface = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Box(
@@ -378,7 +388,7 @@ private fun StatusGlyph(status: CalendarOccurrenceStatus, glyphSize: androidx.co
     )
 }
 
-private fun statusLabel(status: CalendarOccurrenceStatus): String = when (status) {
+internal fun statusLabel(status: CalendarOccurrenceStatus): String = when (status) {
     CalendarOccurrenceStatus.COMPLETED -> "Completed"
     CalendarOccurrenceStatus.SKIPPED -> "Skipped"
     CalendarOccurrenceStatus.MISSED -> "Missed"
