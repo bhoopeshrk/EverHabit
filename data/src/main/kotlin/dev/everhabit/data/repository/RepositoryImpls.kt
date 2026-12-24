@@ -59,6 +59,10 @@ class RoomScheduleRepository(
     private val timeProvider: TimeProvider,
 ) : ScheduleRepository {
 
+    override fun observeAllSchedules(): Flow<List<HabitSchedule>> =
+        database.schedules().observeAll()
+            .map { rows -> rows.map { it.toDomain() } }
+
     override fun observeSchedulesForDate(date: LocalDate): Flow<List<HabitSchedule>> =
         database.schedules().observeCovering(date.toString())
             .map { rows -> rows.map { it.toDomain() } }
@@ -96,6 +100,13 @@ class RoomCheckInRepository(
 
     override fun observeCheckInsForHabit(habitId: HabitId): Flow<List<CheckIn>> =
         database.checkIns().observeForHabit(habitId.value)
+            .map { rows -> rows.map { it.toDomain() } }
+
+    override fun observeCheckInsBetween(
+        from: LocalDate,
+        untilExclusive: LocalDate,
+    ): Flow<List<CheckIn>> =
+        database.checkIns().observeBetween(from.toString(), untilExclusive.toString())
             .map { rows -> rows.map { it.toDomain() } }
 
     override suspend fun upsertCompleted(

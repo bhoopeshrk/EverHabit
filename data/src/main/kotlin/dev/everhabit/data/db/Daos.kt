@@ -96,6 +96,9 @@ interface ScheduleDao {
     @Query("SELECT * FROM habit_schedules WHERE habit_id = :habitId ORDER BY effective_from ASC, id ASC")
     fun observeForHabit(habitId: String): Flow<List<HabitScheduleRow>>
 
+    @Query("SELECT * FROM habit_schedules ORDER BY habit_id, effective_from ASC, id ASC")
+    fun observeAll(): Flow<List<HabitScheduleRow>>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(row: HabitScheduleRow)
 
@@ -126,6 +129,15 @@ interface CheckInDao {
 
     @Query("SELECT COUNT(*) FROM check_ins WHERE occurrence_date = :date")
     suspend fun countForDate(date: String): Int
+
+    @Query(
+        """
+        SELECT * FROM check_ins
+        WHERE occurrence_date >= :from AND occurrence_date < :untilExclusive
+        ORDER BY occurrence_date ASC, id ASC
+        """,
+    )
+    fun observeBetween(from: String, untilExclusive: String): Flow<List<CheckInRow>>
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(row: CheckInRow)

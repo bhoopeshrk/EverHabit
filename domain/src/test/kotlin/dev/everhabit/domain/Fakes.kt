@@ -47,6 +47,8 @@ class FakeHabitRepository : HabitRepository {
 class FakeScheduleRepository : ScheduleRepository {
     val stored = MutableStateFlow<List<HabitSchedule>>(emptyList())
 
+    override fun observeAllSchedules(): Flow<List<HabitSchedule>> = stored
+
     override fun observeSchedulesForDate(date: LocalDate): Flow<List<HabitSchedule>> =
         stored.map { schedules -> schedules.filter { it.covers(date) } }
 
@@ -87,6 +89,16 @@ class FakeCheckInRepository : CheckInRepository {
 
     override fun observeCheckInsForHabit(habitId: HabitId): Flow<List<CheckIn>> =
         stored.map { all -> all.values.filter { it.habitId == habitId } }
+
+    override fun observeCheckInsBetween(
+        from: LocalDate,
+        untilExclusive: LocalDate,
+    ): Flow<List<CheckIn>> =
+        stored.map { all ->
+            all.values.filter {
+                !it.occurrenceDate.isBefore(from) && it.occurrenceDate.isBefore(untilExclusive)
+            }
+        }
 
     override suspend fun upsertCompleted(habitId: HabitId, date: LocalDate, at: Instant): CheckInId =
         upsert(habitId, date, CheckInStatus.COMPLETED, at)

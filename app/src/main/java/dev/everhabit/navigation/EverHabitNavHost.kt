@@ -7,6 +7,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import dev.everhabit.feature.calendar.CalendarRoute
 import dev.everhabit.feature.habit.CreateHabitRoute
 import dev.everhabit.feature.habit.EditHabitRoute
 import dev.everhabit.feature.habit.HabitDetailsRoute
@@ -19,6 +20,7 @@ object Destinations {
     const val HabitDetails = "details/{habitId}"
     const val EditHabit = "edit/{habitId}"
     const val Settings = "settings"
+    const val Calendar = "calendar"
     const val HabitIdArgument = "habitId"
 
     fun habitDetails(habitId: String): String = "details/$habitId"
@@ -36,10 +38,14 @@ fun EverHabitNavHost(
                 onCreateHabit = { navController.navigate(Destinations.CreateHabit) },
                 onOpenHabit = { id -> navController.navigate(Destinations.habitDetails(id.value)) },
                 onOpenSettings = { navController.navigate(Destinations.Settings) },
+                onOpenCalendar = { navController.navigate(Destinations.Calendar) },
             )
         }
         composable(Destinations.Settings) {
             SettingsRoute(onBack = { navController.popBackStack() })
+        }
+        composable(Destinations.Calendar) {
+            CalendarRoute(onBack = { navController.popBackStack() })
         }
         composable(Destinations.CreateHabit) {
             CreateHabitRoute(

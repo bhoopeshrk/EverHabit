@@ -76,7 +76,7 @@ app/      Android application, entry point, navigation
 core/     Design system (theme, tokens, shared components)
 domain/   Pure Kotlin domain: models, engines, use cases, ports
 data/     Room + encrypted persistence, DataStore settings, Hilt wiring
-feature/  Feature modules: today (dashboard), habit, settings
+feature/  Feature modules: today (dashboard), habit, settings, calendar
 assets/   Brand assets (logo variants)
 docs/     Product, architecture, UX, database, and design specifications
 ```
@@ -96,14 +96,16 @@ docs/     Product, architecture, UX, database, and design specifications
 | [Vertical Slice Verification](docs/EverHabit_Vertical_Slice_Verification_v1.0.md) | First end-to-end slice: encrypted Room, create/check-in, dashboard |
 | [Streak Slice Verification](docs/EverHabit_Streak_Slice_Verification_v1.0.md) | EH-063: tolerance, neutral skip, derived missed, completion rate |
 | [Weekday/Edit/Archive Verification](docs/EverHabit_Weekday_Edit_Archive_Verification_v1.0.md) | EH-051, EH-041, EH-052, EH-042 evidence and gaps |
+| [Calendar Slice Verification](docs/EverHabit_Calendar_Slice_Verification_v1.0.md) | EH-080 month overview evidence and gaps |
 
 ## Roadmap
 
-Current status (2026-12-23): phases 0--2 are substantially implemented (encrypted Room on API 26,
-Gradle/Compose/Hilt foundation, habit CRUD, schedules, check-ins, streak engine). Stories marked
-`Done` in the backlog: EH-040, EH-041, EH-042, EH-050, EH-051, EH-052, EH-060, EH-063. Next up by
-backlog sequence: EH-080 calendar overview. Phase 0 sign-off items that remain open: formal
-SQLCipher approval, backup KDF choice, timezone policy (EH-053).
+Current status (2026-12-24): phases 0--2 are substantially implemented (encrypted Room on API 26,
+Gradle/Compose/Hilt foundation, habit CRUD, schedules, check-ins, streak engine), plus the month
+calendar overview. Stories marked `Done` in the backlog: EH-040, EH-041, EH-042, EH-050, EH-051,
+EH-052, EH-060, EH-063, EH-080. Next up by backlog sequence: EH-081 date detail, then EH-064
+check-in history editing. Phase 0 sign-off items that remain open: formal SQLCipher approval,
+backup KDF choice, timezone policy (EH-053).
 
 | Phase | Focus |
 | --- | --- |

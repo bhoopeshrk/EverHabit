@@ -281,6 +281,28 @@ class EncryptedDatabaseInstrumentedTest {
         }
     }
 
+    @Test
+    fun allSchedulesAndCheckInsBetweenQueriesReturnMonthData() {
+        val name = "slice_calendar_queries"
+        val passphrase = requirePassphrase(name)
+        val database = open(name, passphrase)
+
+        runBlocking {
+            database.habits().insert(habitRow("h1", "One"))
+            database.habits().insert(habitRow("h2", "Two"))
+            database.schedules().insert(scheduleRow("s1", "h1"))
+            database.schedules().insert(scheduleRow("s2", "h2"))
+            database.checkIns().insert(checkInRow("c1", "h1", "s1", "2026-01-05"))
+            database.checkIns().insert(checkInRow("c2", "h1", "s1", "2026-01-31"))
+            database.checkIns().insert(checkInRow("c3", "h1", "s1", "2026-02-01"))
+
+            assertEquals(2, database.schedules().observeAll().first().size)
+
+            val january = database.checkIns().observeBetween("2026-01-01", "2026-02-01").first()
+            assertEquals(listOf("2026-01-05", "2026-01-31"), january.map { it.occurrenceDate })
+        }
+    }
+
     private fun requirePassphrase(name: String): ByteArray {
         val result = DatabaseKeyManager(envelopeFile(name), databaseFile(name)).obtainPassphrase()
         assertTrue("key setup failed: $result", result is PassphraseResult.Available)

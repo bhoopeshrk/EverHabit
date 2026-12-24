@@ -350,6 +350,10 @@ available. - Non-scheduled habits are not shown as missed.
 
 **Priority:** P0 · **Size:** L
 
+**Status:** Done (2026-12-24) --- month grid with navigation, habit filter, shape-coded
+completed/skipped/missed/not-recorded/scheduled states, accessible cell descriptions. Evidence:
+`docs/EverHabit_Calendar_Slice_Verification_v1.0.md`. Date detail remains EH-081.
+
 Acceptance criteria: - Month navigation works. - Completed, skipped,
 missed, and non-scheduled states are distinguishable. - Status is not
 communicated by color alone. - Calendar cells expose accessible

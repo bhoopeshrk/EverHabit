@@ -22,6 +22,7 @@ interface HabitRepository {
 }
 
 interface ScheduleRepository {
+    fun observeAllSchedules(): Flow<List<HabitSchedule>>
     fun observeSchedulesForDate(date: LocalDate): Flow<List<HabitSchedule>>
     fun observeScheduleForDate(habitId: HabitId, date: LocalDate): Flow<HabitSchedule?>
     fun observeSchedulesForHabit(habitId: HabitId): Flow<List<HabitSchedule>>
@@ -38,6 +39,7 @@ interface CheckInRepository {
     fun observeCheckInsForDate(date: LocalDate): Flow<List<CheckIn>>
     fun observeCheckIn(habitId: HabitId, date: LocalDate): Flow<CheckIn?>
     fun observeCheckInsForHabit(habitId: HabitId): Flow<List<CheckIn>>
+    fun observeCheckInsBetween(from: LocalDate, untilExclusive: LocalDate): Flow<List<CheckIn>>
 
     /**
      * Inserts or replaces the COMPLETED check-in for the given occurrence. Implementations must be

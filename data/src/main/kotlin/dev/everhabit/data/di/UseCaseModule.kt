@@ -20,6 +20,7 @@ import dev.everhabit.domain.usecase.CompleteHabit
 import dev.everhabit.domain.usecase.CreateBinaryHabit
 import dev.everhabit.domain.usecase.ObserveArchivedHabits
 import dev.everhabit.domain.usecase.ObserveHabitDetails
+import dev.everhabit.domain.usecase.ObserveMonthOverview
 import dev.everhabit.domain.usecase.ObserveHabitProgress
 import dev.everhabit.domain.usecase.ObserveStreakPolicy
 import dev.everhabit.domain.usecase.ObserveTodayHabits
@@ -92,6 +93,20 @@ object UseCaseModule {
         habitRepository = habitRepository,
         scheduleRepository = scheduleRepository,
         checkInRepository = checkInRepository,
+    )
+
+    @Provides
+    @Singleton
+    fun observeMonthOverview(
+        habitRepository: HabitRepository,
+        scheduleRepository: ScheduleRepository,
+        checkInRepository: CheckInRepository,
+        scheduleEngine: ScheduleEngine,
+    ): ObserveMonthOverview = ObserveMonthOverview(
+        habitRepository = habitRepository,
+        scheduleRepository = scheduleRepository,
+        checkInRepository = checkInRepository,
+        scheduleEngine = scheduleEngine,
     )
 
     @Provides
