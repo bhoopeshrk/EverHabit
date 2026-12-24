@@ -322,6 +322,11 @@ day, year boundary, schedule changes, and retroactive edits.
 
 **Priority:** P0 · **Size:** M
 
+**Status:** Done (2026-12-24) --- date detail offers complete/skip/undo for past and current
+scheduled occurrences through validated `EditHistoricalCheckIn`; future and non-scheduled dates
+rejected without writes; streak/insights recalculate via shared flows. Evidence:
+`docs/EverHabit_Calendar_Slice_Verification_v1.0.md` (v1.2 addendum).
+
 Acceptance criteria: - User can edit or remove a historical check-in. -
 Affected streak and insight calculations update. - Changes are
 transactional.

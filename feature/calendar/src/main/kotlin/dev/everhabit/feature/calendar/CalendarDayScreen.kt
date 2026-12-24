@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.everhabit.core.designsystem.component.BentoCard
 import dev.everhabit.core.designsystem.component.SectionLabel
 import dev.everhabit.core.designsystem.theme.Spacing
+import dev.everhabit.domain.model.CalendarOccurrenceStatus
 import dev.everhabit.domain.model.HabitId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -47,6 +48,9 @@ fun CalendarDayRoute(
         state = state,
         onBack = onBack,
         onOpenHabit = onOpenHabit,
+        onComplete = viewModel::onComplete,
+        onSkip = viewModel::onSkip,
+        onUndo = viewModel::onUndo,
         modifier = modifier,
     )
 }
@@ -56,6 +60,9 @@ fun CalendarDayScreen(
     state: CalendarDayUiState,
     onBack: () -> Unit,
     onOpenHabit: (HabitId) -> Unit = {},
+    onComplete: (HabitId) -> Unit = {},
+    onSkip: (HabitId) -> Unit = {},
+    onUndo: (HabitId) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -108,6 +115,14 @@ fun CalendarDayScreen(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
 
+                if (state.actionError != null) {
+                    Text(
+                        text = state.actionError,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+
                 if (state.day.occurrences.isEmpty()) {
                     BentoCard {
                         SectionLabel("Scheduled habits")
@@ -133,6 +148,7 @@ fun CalendarDayScreen(
                             state.day.occurrences.forEach { occurrence ->
                                 val habitName = habitNames[occurrence.habitId] ?: "Habit"
                                 val label = statusLabel(occurrence.status)
+                                Column {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -164,11 +180,56 @@ fun CalendarDayScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
+                                OccurrenceActions(
+                                    status = occurrence.status,
+                                    onComplete = { onComplete(occurrence.habitId) },
+                                    onSkip = { onSkip(occurrence.habitId) },
+                                    onUndo = { onUndo(occurrence.habitId) },
+                                )
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/** Edit actions for one occurrence. Future occurrences are read-only. */
+@Composable
+private fun OccurrenceActions(
+    status: CalendarOccurrenceStatus,
+    onComplete: () -> Unit,
+    onSkip: () -> Unit,
+    onUndo: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        when (status) {
+            CalendarOccurrenceStatus.COMPLETED -> ActionButton("Undo", onUndo)
+            CalendarOccurrenceStatus.SKIPPED -> {
+                ActionButton("Complete", onComplete)
+                ActionButton("Undo", onUndo)
+            }
+            CalendarOccurrenceStatus.MISSED -> {
+                ActionButton("Mark completed", onComplete)
+                ActionButton("Skip", onSkip)
+            }
+            CalendarOccurrenceStatus.NOT_RECORDED_YET -> {
+                ActionButton("Complete", onComplete)
+                ActionButton("Skip", onSkip)
+            }
+            CalendarOccurrenceStatus.SCHEDULED_FUTURE -> Unit
+        }
+    }
+}
+
+@Composable
+private fun ActionButton(text: String, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge)
     }
 }

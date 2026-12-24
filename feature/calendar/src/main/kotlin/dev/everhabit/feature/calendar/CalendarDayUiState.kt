@@ -14,5 +14,6 @@ sealed interface CalendarDayUiState {
         val date: LocalDate,
         val day: CalendarDay,
         val habits: List<Habit>,
+        val actionError: String? = null,
     ) : CalendarDayUiState
 }

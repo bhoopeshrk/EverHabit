@@ -18,6 +18,7 @@ import dev.everhabit.domain.port.TransactionRunner
 import dev.everhabit.domain.usecase.ArchiveHabit
 import dev.everhabit.domain.usecase.CompleteHabit
 import dev.everhabit.domain.usecase.CreateBinaryHabit
+import dev.everhabit.domain.usecase.EditHistoricalCheckIn
 import dev.everhabit.domain.usecase.ObserveArchivedHabits
 import dev.everhabit.domain.usecase.ObserveHabitDetails
 import dev.everhabit.domain.usecase.ObserveMonthOverview
@@ -107,6 +108,22 @@ object UseCaseModule {
         scheduleRepository = scheduleRepository,
         checkInRepository = checkInRepository,
         scheduleEngine = scheduleEngine,
+    )
+
+    @Provides
+    @Singleton
+    fun editHistoricalCheckIn(
+        habitRepository: HabitRepository,
+        scheduleRepository: ScheduleRepository,
+        checkInRepository: CheckInRepository,
+        scheduleEngine: ScheduleEngine,
+        timeProvider: TimeProvider,
+    ): EditHistoricalCheckIn = EditHistoricalCheckIn(
+        habitRepository = habitRepository,
+        scheduleRepository = scheduleRepository,
+        checkInRepository = checkInRepository,
+        scheduleEngine = scheduleEngine,
+        timeProvider = timeProvider,
     )
 
     @Provides

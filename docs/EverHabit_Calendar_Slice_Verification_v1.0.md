@@ -108,6 +108,7 @@ UI specification additions also covered: habit filter (All habits / per-habit ch
 | --- | --- | --- |
 | 1.0 | 2026-12-24 | Initial calendar slice verification record: domain/data/UI tests on API 26, EH-080 mapping, gaps |
 | 1.1 | 2026-12-24 | EH-081 date detail addendum (below) |
+| 1.2 | 2026-12-24 | EH-064 history editing addendum (Section 8) |
 
 ## 7. EH-081 Date Detail Addendum (v1.1)
 
@@ -127,3 +128,28 @@ Re-run for v1.1: JVM suites unchanged (domain 67, data unit 5, all pass); debug/
 pass; connected tests pass on `EverHabitApi26` — calendar 6 (3 overview + 1 day-tap + 2 date
 detail), habit 9, today 5, settings 2, data 12, app 1. Gaps from §5 unchanged except date
 detail, which is now implemented; history editing (EH-064) remains the follow-up.
+
+## 8. EH-064 History Editing Addendum (v1.2)
+
+Date detail now offers edit actions per occurrence: completed offers Undo; skipped offers
+Complete/Undo; missed offers Mark completed/Skip; not-recorded-yet offers Complete/Skip;
+future scheduled occurrences are read-only. Semantics for the underlying row are unchanged
+(one row per habit occurrence, idempotent upserts).
+
+New domain guard `EditHistoricalCheckIn` validates before writing: habit exists, date is not in
+the future, and the date is a scheduled occurrence under the covering schedule version
+(evaluated through the shared `ScheduleEngine`). Invalid edits fail without writes and surface
+"Could not update this check-in. Nothing was changed." in date detail. Streak and
+completion-rate read models are flow-driven, so edits propagate to Dashboard, Habit Details,
+and Calendar without recomputation code in UI layers.
+
+| Criterion | Evidence | Status |
+| --- | --- | --- |
+| User can edit or remove a historical check-in | `EditHistoricalCheckIn` COMPLETE/SKIP/UNDO; date-detail action buttons; domain + UI tests | Implemented and tested |
+| Affected streak/insight calculations update | Shared `ObserveHabitProgress` flows read the same rows; no UI-side math | Implemented and tested (via shared flows) |
+| Changes are transactional | Repository upserts/removal run in Room transactions; validation precedes writes | Implemented and tested |
+
+Re-run for v1.2: JVM domain 74 (7 new `EditHistoricalCheckInTest` cases), data unit 5, all
+pass; debug/release builds pass; connected tests pass on `EverHabitApi26` — calendar 8
+(6 prior + complete/skip actions + future read-only), habit 9, today 5, settings 2, data 12,
+app 1. Gaps from §5 stand except EH-064, now implemented.

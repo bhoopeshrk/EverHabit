@@ -70,6 +70,69 @@ class CalendarDayScreenTest {
     }
 
     @Test
+    fun missedOccurrenceOffersCompleteAndSkipActions() {
+        var completedId: HabitId? = null
+        var skippedId: HabitId? = null
+        val date = LocalDate.of(2026, 1, 9)
+
+        compose.setContent {
+            EverHabitTheme(darkTheme = true) {
+                CalendarDayScreen(
+                    state = CalendarDayUiState.Content(
+                        date = date,
+                        day = CalendarDay(
+                            date = date,
+                            occurrences = listOf(
+                                CalendarOccurrence(habitId, CalendarOccurrenceStatus.MISSED),
+                            ),
+                        ),
+                        habits = listOf(habit),
+                    ),
+                    onBack = {},
+                    onComplete = { completedId = it },
+                    onSkip = { skippedId = it },
+                )
+            }
+        }
+
+        compose.onNodeWithText("Mark completed").performClick()
+        assertEquals(habitId, completedId)
+        compose.onNodeWithText("Skip").performClick()
+        assertEquals(habitId, skippedId)
+    }
+
+    @Test
+    fun futureOccurrenceOffersNoEditActions() {
+        val date = LocalDate.of(2026, 1, 16)
+
+        compose.setContent {
+            EverHabitTheme(darkTheme = true) {
+                CalendarDayScreen(
+                    state = CalendarDayUiState.Content(
+                        date = date,
+                        day = CalendarDay(
+                            date = date,
+                            occurrences = listOf(
+                                CalendarOccurrence(
+                                    habitId,
+                                    CalendarOccurrenceStatus.SCHEDULED_FUTURE,
+                                ),
+                            ),
+                        ),
+                        habits = listOf(habit),
+                    ),
+                    onBack = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText("Scheduled").assertIsDisplayed()
+        assertTrue(compose.onAllNodesWithText("Complete").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Skip").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Undo").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
     fun nonScheduledDateShowsNeutralEmptyState() {
         val date = LocalDate.of(2026, 1, 6)
 
