@@ -76,7 +76,7 @@ app/      Android application, entry point, navigation
 core/     Design system (theme, tokens, shared components)
 domain/   Pure Kotlin domain: models, engines, use cases, ports
 data/     Room + encrypted persistence, DataStore settings, Hilt wiring
-feature/  Feature modules: today (dashboard), habit, settings, calendar
+feature/  Feature modules: today (dashboard), habit, settings, calendar, insights
 assets/   Brand assets (logo variants)
 docs/     Product, architecture, UX, database, and design specifications
 ```
@@ -97,14 +97,16 @@ docs/     Product, architecture, UX, database, and design specifications
 | [Streak Slice Verification](docs/EverHabit_Streak_Slice_Verification_v1.0.md) | EH-063: tolerance, neutral skip, derived missed, completion rate |
 | [Weekday/Edit/Archive Verification](docs/EverHabit_Weekday_Edit_Archive_Verification_v1.0.md) | EH-051, EH-041, EH-052, EH-042 evidence and gaps |
 | [Calendar Slice Verification](docs/EverHabit_Calendar_Slice_Verification_v1.0.md) | EH-080 calendar + EH-081 date detail + EH-064 history editing evidence and gaps |
+| [Insights Slice Verification](docs/EverHabit_Insights_Slice_Verification_v1.0.md) | EH-090/091/092 rates, streaks, weekly/monthly summaries evidence and gaps |
 
 ## Roadmap
 
 Current status (2026-12-24): phases 0--2 are substantially implemented (encrypted Room on API 26,
 Gradle/Compose/Hilt foundation, habit CRUD, schedules, check-ins, streak engine), plus the month
-calendar overview and date detail with check-in history editing. Stories marked `Done` in the
-backlog: EH-040, EH-041, EH-042, EH-050, EH-051, EH-052, EH-060, EH-063, EH-064, EH-080, EH-081.
-Next up by backlog sequence: EH-090+ insights. Phase 0 sign-off items that remain open: formal SQLCipher approval,
+calendar overview and date detail with check-in history editing, plus insights (completion
+rates and streak summaries). Stories marked `Done` in the backlog: EH-040, EH-041, EH-042,
+EH-050, EH-051, EH-052, EH-060, EH-063, EH-064, EH-080, EH-081, EH-090, EH-091, EH-092. Next up
+by backlog sequence: EH-100 reminders (needs the EH-053 timezone decision first). Phase 0 sign-off items that remain open: formal SQLCipher approval,
 backup KDF choice, timezone policy (EH-053).
 
 | Phase | Focus |

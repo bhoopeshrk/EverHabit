@@ -49,6 +49,7 @@ dependencies {
     implementation(project(":feature:habit"))
     implementation(project(":feature:settings"))
     implementation(project(":feature:calendar"))
+    implementation(project(":feature:insights"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

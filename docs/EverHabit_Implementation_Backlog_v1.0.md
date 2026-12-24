@@ -382,6 +382,10 @@ dates are not incorrectly represented as failures.
 
 **Priority:** P0 · **Size:** M
 
+**Status:** Done (2026-12-24) --- all-time/weekly/monthly rates via shared
+`CompletionRateCalculator` with approved denominator semantics and explicit period boundaries.
+Evidence: `docs/EverHabit_Insights_Slice_Verification_v1.0.md`.
+
 Acceptance criteria: - Completion percentage uses scheduled
 opportunities as denominator. - Skipped and missed semantics follow
 approved policy. - Period boundaries are explicit.
@@ -390,12 +394,20 @@ approved policy. - Period boundaries are explicit.
 
 **Priority:** P0 · **Size:** M
 
+**Status:** Done (2026-12-24) --- current/longest streaks from the shared `StreakEngine` on the
+insights screen, consistent with Dashboard and Habit Details. Evidence:
+`docs/EverHabit_Insights_Slice_Verification_v1.0.md`.
+
 Acceptance criteria: - Current and longest streak use the shared streak
 engine. - Dashboard and details display consistent values.
 
 ### EH-092 --- Implement weekly/monthly summaries
 
 **Priority:** P0 · **Size:** M
+
+**Status:** Done (2026-12-24) --- ISO-week and calendar-month summaries computed locally in the
+domain, presented as text (no chart). Evidence:
+`docs/EverHabit_Insights_Slice_Verification_v1.0.md`.
 
 Acceptance criteria: - Summary is computed locally. - Date boundaries
 follow the approved timezone policy. - Chart has a textual equivalent.

@@ -21,6 +21,7 @@ import dev.everhabit.domain.usecase.CreateBinaryHabit
 import dev.everhabit.domain.usecase.EditHistoricalCheckIn
 import dev.everhabit.domain.usecase.ObserveArchivedHabits
 import dev.everhabit.domain.usecase.ObserveHabitDetails
+import dev.everhabit.domain.usecase.ObserveInsightsOverview
 import dev.everhabit.domain.usecase.ObserveMonthOverview
 import dev.everhabit.domain.usecase.ObserveHabitProgress
 import dev.everhabit.domain.usecase.ObserveStreakPolicy
@@ -124,6 +125,24 @@ object UseCaseModule {
         checkInRepository = checkInRepository,
         scheduleEngine = scheduleEngine,
         timeProvider = timeProvider,
+    )
+
+    @Provides
+    @Singleton
+    fun observeInsightsOverview(
+        habitRepository: HabitRepository,
+        scheduleRepository: ScheduleRepository,
+        checkInRepository: CheckInRepository,
+        settingsRepository: SettingsRepository,
+        scheduleEngine: ScheduleEngine,
+        streakEngine: StreakEngine,
+    ): ObserveInsightsOverview = ObserveInsightsOverview(
+        habitRepository = habitRepository,
+        scheduleRepository = scheduleRepository,
+        checkInRepository = checkInRepository,
+        settingsRepository = settingsRepository,
+        scheduleEngine = scheduleEngine,
+        streakEngine = streakEngine,
     )
 
     @Provides

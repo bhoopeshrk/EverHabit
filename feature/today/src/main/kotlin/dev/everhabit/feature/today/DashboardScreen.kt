@@ -54,6 +54,7 @@ fun DashboardRoute(
     onOpenHabit: (HabitId) -> Unit,
     onOpenSettings: () -> Unit = {},
     onOpenCalendar: () -> Unit = {},
+    onOpenInsights: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
@@ -65,6 +66,7 @@ fun DashboardRoute(
         onToggle = viewModel::onToggle,
         onOpenSettings = onOpenSettings,
         onOpenCalendar = onOpenCalendar,
+        onOpenInsights = onOpenInsights,
         onSkip = viewModel::onSkip,
         onUndo = viewModel::onUndo,
         modifier = modifier,
@@ -79,6 +81,7 @@ fun DashboardScreen(
     onToggle: (TodayHabit) -> Unit,
     onOpenSettings: () -> Unit = {},
     onOpenCalendar: () -> Unit = {},
+    onOpenInsights: () -> Unit = {},
     onSkip: (TodayHabit) -> Unit = {},
     onUndo: (TodayHabit) -> Unit = onToggle,
     modifier: Modifier = Modifier,
@@ -128,6 +131,7 @@ fun DashboardScreen(
                 onCreateHabit = onCreateHabit,
                 onOpenSettings = onOpenSettings,
                 onOpenCalendar = onOpenCalendar,
+                onOpenInsights = onOpenInsights,
                 modifier = Modifier.fillMaxSize().padding(padding),
             )
 
@@ -146,6 +150,7 @@ fun DashboardScreen(
                         date = state.date,
                         onOpenSettings = onOpenSettings,
                         onOpenCalendar = onOpenCalendar,
+                        onOpenInsights = onOpenInsights,
                     )
                 }
                 item(key = "hero") {
@@ -178,6 +183,7 @@ private fun DashboardHeader(
     date: LocalDate,
     onOpenSettings: () -> Unit,
     onOpenCalendar: () -> Unit = {},
+    onOpenInsights: () -> Unit = {},
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -196,6 +202,12 @@ private fun DashboardHeader(
                 style = MaterialTheme.typography.displayLarge,
                 color = MaterialTheme.colorScheme.onBackground,
             )
+        }
+        TextButton(
+            onClick = onOpenInsights,
+            modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
+        ) {
+            Text("Insights", style = MaterialTheme.typography.labelLarge)
         }
         TextButton(
             onClick = onOpenCalendar,
@@ -351,6 +363,7 @@ private fun EmptyDashboard(
     onCreateHabit: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenCalendar: () -> Unit = {},
+    onOpenInsights: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -361,6 +374,7 @@ private fun EmptyDashboard(
             date = date,
             onOpenSettings = onOpenSettings,
             onOpenCalendar = onOpenCalendar,
+            onOpenInsights = onOpenInsights,
         )
         BentoCard {
             Text(

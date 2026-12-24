@@ -11,6 +11,7 @@ import dev.everhabit.feature.calendar.CalendarDayRoute
 import dev.everhabit.feature.calendar.CalendarRoute
 import java.time.LocalDate
 import dev.everhabit.feature.habit.CreateHabitRoute
+import dev.everhabit.feature.insights.InsightsRoute
 import dev.everhabit.feature.habit.EditHabitRoute
 import dev.everhabit.feature.habit.HabitDetailsRoute
 import dev.everhabit.feature.settings.SettingsRoute
@@ -23,6 +24,7 @@ object Destinations {
     const val EditHabit = "edit/{habitId}"
     const val Settings = "settings"
     const val Calendar = "calendar"
+    const val Insights = "insights"
     const val CalendarDay = "calendar-day/{date}"
     const val HabitIdArgument = "habitId"
     const val DateArgument = "date"
@@ -45,10 +47,14 @@ fun EverHabitNavHost(
                 onOpenHabit = { id -> navController.navigate(Destinations.habitDetails(id.value)) },
                 onOpenSettings = { navController.navigate(Destinations.Settings) },
                 onOpenCalendar = { navController.navigate(Destinations.Calendar) },
+                onOpenInsights = { navController.navigate(Destinations.Insights) },
             )
         }
         composable(Destinations.Settings) {
             SettingsRoute(onBack = { navController.popBackStack() })
+        }
+        composable(Destinations.Insights) {
+            InsightsRoute(onBack = { navController.popBackStack() })
         }
         composable(Destinations.Calendar) {
             CalendarRoute(
